@@ -1,10 +1,10 @@
 // All geography uses the same flat 172° × 172° Mercator window as basemap.cjs.
 import chapters from "./chapters.json";
 import places from "./places.json";
-import { createHeatmap } from "./heatmap.mjs";
+import { colors, createHeatmap } from "./heatmap.mjs";
 import { arrangePrints } from "./print-layout.mjs";
 import { createLandscape } from "./cartography/landscape.mjs";
-export const colors = ["#a63d2d", "#007997", "#c07717", "#665191", "#23644c"];
+export { colors };
 export const layers = [
   "Голод и смертность",
   "Миграция",
@@ -668,11 +668,9 @@ export function mountMap(root) {
           return (
             '<defs><linearGradient id="line' +
             id +
-            '" gradientUnits="userSpaceOnUse"><stop stop-color="#203968" stop-opacity=".42"/><stop offset=".52" stop-color="#116e98"/><stop offset="1" stop-color="#009d9c"/></linearGradient></defs><g id="flow' +
+            '" gradientUnits="userSpaceOnUse"><stop stop-color="#3d526b" stop-opacity=".42"/><stop offset=".52" stop-color="#376e88"/><stop offset="1" stop-color="#337f83"/></linearGradient></defs><g id="flow' +
             id +
-            '" fill="none" stroke-linecap="round"><path stroke="#fffdf1" stroke-opacity=".65" stroke-width="' +
-            (width + 2) +
-            '"/><path stroke="url(#line' +
+            '" fill="none" stroke-linecap="round"><path stroke="url(#line' +
             id +
             ')" stroke-width="' +
             width +
@@ -680,7 +678,7 @@ export function mountMap(root) {
             width * 0.44 +
             '" style="animation-delay:-' +
             (id % 5) * 0.4 +
-            's"/><circle stroke="#007a80" stroke-width="1.8" fill="#82e3d8" fill-opacity=".18" r="0"/><polygon points="2,0 -8,-5 -6,0 -8,5" fill="#008b90"/></g>'
+            's"/><circle fill="#89c5bf" fill-opacity=".48" r="0"/><polygon points="2,0 -8,-5 -6,0 -8,5" fill="#306c74"/></g>'
           );
         })
         .join("");

@@ -11,11 +11,10 @@ const xy = ([a, b]) => [
 ];
 const path = (r, closed = true) =>
   "M" + r.map(xy).join("L") + (closed ? "Z" : "");
-const countries = feature(world, world.objects.countries).features;
+const land = feature(world, world.objects.land);
 let svg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5160 5160" width="5160" height="5160"><defs><linearGradient id="kaz" x2=".34" y2=".95"><stop stop-color="#fff6db"/><stop offset=".5" stop-color="#f8ebc9"/><stop offset="1" stop-color="#ecd1aa"/></linearGradient></defs><rect width="5160" height="5160" fill="#a4c7c6"/>';
-let outline = "";
-for (const f of countries) {
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5160 5160" width="5160" height="5160"><rect width="5160" height="5160" fill="#a4c7c6"/>';
+for (const f of land.features) {
   const polys =
     f.geometry.type === "MultiPolygon"
       ? f.geometry.coordinates
@@ -35,19 +34,8 @@ for (const f of countries) {
     )
     .join("");
   if (!d) continue;
-  if (f.id === "398") {
-    outline = d;
-    continue;
-  }
-  svg +=
-    '<path fill="#f0e2c5" fill-rule="evenodd" stroke="#b6936b" stroke-width="1.35" d="' +
-    d +
-    '"/>';
+  svg += '<path fill="#f0e2c5" fill-rule="evenodd" d="' + d + '"/>';
 }
-svg +=
-  '<path fill="url(#kaz)" stroke="#98704b" stroke-width="2.3" d="' +
-  outline +
-  '"/>';
 hydro.forEach((rings, i) => {
   svg +=
     '<path d="' +

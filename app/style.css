@@ -6,7 +6,6 @@
   --paper: #fff;
   --rust: #9e402b;
   --muted: #656e74;
-  --line: #e7e9ea;
   --panel: #f3f5f6;
   --shadow: 0 3px 14px #391e0920, 0 1px 2px #351e1320;
   --font: "Manrope Variable", "Noto Sans Variable", system-ui, sans-serif;
@@ -81,6 +80,12 @@ main {
   opacity: 0.09;
   mix-blend-mode: multiply;
 }
+.terrain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: saturate(0.6) brightness(1.02);
+}
 .base {
   position: absolute;
   inset: 0 auto auto 0;
@@ -117,8 +122,8 @@ main {
   bottom: 23px;
   left: 32px;
   height: 6px;
-  border: solid #503d29;
-  border-width: 0 1.5px 1.5px;
+  background: linear-gradient(currentColor, currentColor) bottom / 100% 1.5px
+    no-repeat;
   filter: drop-shadow(0 1px 1px #fff6df);
   color: #46331f;
   pointer-events: none;
@@ -338,8 +343,9 @@ main {
   height: var(--size);
   border-radius: 50%;
   background: var(--c);
-  border: 2px solid white;
-  box-shadow: 0 1px 4px #4a331c68;
+  box-shadow:
+    0 0 5px 2px #fff9e5bc,
+    0 1px 4px #4a331c68;
   transition:
     width 0.2s,
     height 0.2s;
@@ -380,7 +386,7 @@ main {
 }
 .pin:is(:hover, :focus, .chosen) b {
   box-shadow:
-    0 0 0 5px #ffffffa8,
+    0 0 9px 3px #ffffffa8,
     0 3px 10px #36291166;
 }
 .pin.chosen span {
@@ -493,9 +499,6 @@ aside {
   width: 44px;
   height: 44px;
 }
-#zoom button + button {
-  border-top: 1px solid var(--line);
-}
 #zoom button:hover,
 #share:hover,
 #toggle:hover,
@@ -537,7 +540,6 @@ input::placeholder {
 .results a {
   display: block;
   padding: 10px;
-  border-bottom: 1px solid var(--line);
 }
 .results:empty:before {
   content: "Совпадений нет";
@@ -569,7 +571,6 @@ label {
   gap: 12px;
   cursor: pointer;
   padding: 11px 2px;
-  border-bottom: 1px solid var(--line);
 }
 label i,
 .category i {
@@ -588,9 +589,32 @@ label:nth-child(3) i {
 }
 label input {
   margin: 0 0 0 auto;
-  accent-color: #354854;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  background: #e6e9e8;
+  display: grid;
+  place-content: center;
   width: 15px;
   height: 15px;
+}
+label input:checked {
+  background: #415256;
+}
+label input:checked:after {
+  content: "";
+  background: white;
+  width: 10px;
+  height: 8px;
+  clip-path: polygon(0% 52%, 16% 36%, 38% 60%, 84% 0%, 100% 15%, 39% 93%);
+}
+@media (forced-colors: active) {
+  label input {
+    appearance: auto;
+  }
+  label input:checked:after {
+    content: none;
+  }
 }
 .legend {
   font-size: 12px;
@@ -609,7 +633,7 @@ label input {
   width: 55px;
   flex: none;
   height: 6px;
-  background: linear-gradient(90deg, #aac5cf, #038c90);
+  background: linear-gradient(90deg, #aac5cf, #337f83);
   clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%);
 }
 aside p {
@@ -716,7 +740,6 @@ footer {
   border-radius: 50%;
   background: #1c6470;
   box-shadow: 0 1px 4px #163c4888;
-  border: 2px solid white;
 }
 .rail:has(input:focus-visible) .year-track {
   outline: 2px solid #20586b;
@@ -846,7 +869,6 @@ h4 {
 }
 .related {
   padding: 9px 0;
-  border-top: 1px solid var(--line);
   justify-content: space-between;
 }
 .mediaLink {
@@ -887,7 +909,6 @@ h4 {
 .citation {
   font-size: 12px;
   padding-left: 10px;
-  border-left: 2px solid var(--accent);
   margin: 13px 0;
 }
 .big {
@@ -933,7 +954,6 @@ h4 {
   justify-content: space-between;
   align-items: center;
   padding: 5px 3px;
-  border-bottom: 1px solid var(--line);
 }
 .directions .selected {
   background: #edf6f9;
@@ -966,7 +986,6 @@ details p {
   object-fit: contain;
 }
 article {
-  border-top: 1px solid var(--line);
   padding-top: 13px;
 }
 article > a {
@@ -1065,7 +1084,6 @@ article p {
   overflow: auto;
 }
 .message {
-  border-bottom: 1px solid #ddd;
   margin-bottom: 10px;
 }
 .message b {
@@ -1105,11 +1123,11 @@ form {
   gap: 7px;
   padding: 5px 5px 5px 11px;
   border-radius: 11px;
-  border: 1px solid #cfd6da;
+  background: var(--panel);
   margin: 12px 0 7px;
 }
 form:focus-within {
-  border-color: #458095;
+  background: #eaf1ef;
 }
 form button {
   width: 33px;
@@ -1327,7 +1345,6 @@ form button {
 }
 dialog a.note {
   display: block;
-  border-left: 2px solid #9db5bb;
   background: #f4f7f7;
   margin: 5px 0;
   padding: 9px 14px;
@@ -1386,7 +1403,7 @@ dialog a.note:not(.related, .mediaLink, .film a) {
 .fileTools label,
 .fileTools button {
   padding: 7px 11px;
-  border: 1px solid #d6e0e2;
+  background: #f0f3f3;
   border-radius: 9px;
   font-size: 13px;
 }
@@ -1399,6 +1416,7 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   color: #fff;
 }
 .zones {
+  opacity: 0.82;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -1469,8 +1487,7 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   border-radius: 8px;
   box-shadow:
     0 1px 2px #3a26183b,
-    1px 6px 13px #36291436,
-    0 0 0 1px #67534318;
+    1px 6px 13px #36291436;
   color: #342e27;
 }
 .paper img,
@@ -1508,8 +1525,6 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   background:
     radial-gradient(ellipse at center, #394540cc, #202e2cf2),
     repeating-linear-gradient(125deg, #756950 0 1px, #384641 1px 5px);
-  outline: 1px solid #e9d5a550;
-  outline-offset: -6px;
   color: #fff9ee;
   font: 13px/1.15 var(--font);
   text-align: center;
@@ -1567,7 +1582,6 @@ dialog a.note:not(.related, .mediaLink, .film a) {
 #layers label i {
   margin-left: 4px;
   box-shadow: 0 0 7px 3px color-mix(in srgb, var(--c) 30%, transparent);
-  border: 1px solid #fff;
   width: 11px;
   height: 11px;
 }
@@ -1576,9 +1590,6 @@ dialog a.note:not(.related, .mediaLink, .film a) {
 }
 .pins .pin {
   --size: 10px;
-}
-.pins .pin b {
-  border-width: 1.6px;
 }
 .pins .pin.type1 b {
   border-radius: 50%;
@@ -1606,13 +1617,12 @@ label:nth-child(2) i {
 .pin.prominent b {
   width: 14px;
   height: 14px;
-  border: 3px solid white;
 }
 .pin.prominent:before {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid #fffc;
+  background: radial-gradient(#fff9ebcf, transparent 70%);
   transform: none;
   translate: -50% -50%;
   animation: signal 3.4s ease-out infinite;
@@ -1646,7 +1656,6 @@ label:nth-child(2) i {
 }
 .chapter {
   background: #fffdf6;
-  border: 1px solid #fffdf4;
   border-radius: 18px;
   padding: 19px 21px 13px;
   box-shadow:
@@ -1714,9 +1723,7 @@ label:nth-child(2) i {
   min-width: 34px;
   flex: none;
   background: #fffdf6ed;
-  box-shadow:
-    0 1px 4px #492c1721,
-    inset 0 0 0 1px #8b815336;
+  box-shadow: 0 1px 4px #492c1721;
   color: #21483f;
 }
 .voice:hover,
@@ -1746,7 +1753,6 @@ label:nth-child(2) i {
 }
 .chapterTools {
   margin-top: 17px;
-  border-top: 1px solid #e2dbca;
   padding-top: 11px;
   gap: 7px;
   color: #22493f;
@@ -1774,9 +1780,8 @@ label:nth-child(2) i {
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 1px solid #dcd7c9;
   border-radius: 50%;
-  background: #faf7ee;
+  background: #f1eee5;
 }
 .chapterTools button:hover {
   background: #23493e;

@@ -389,12 +389,14 @@ export default function Atlas() {
     >
       <audio ref={narrator.player} preload="auto" hidden />
       <div className="surface" aria-label="Карта Казахстана">
-        <div className="base">
-          <img src="/atlas.svg" alt="" />
-          <img className="relief" src="/relief.webp" alt="" />
-          <img className="wash" src="/geo/wash.webp" alt="" />
+        <div className="terrain">
+          <div className="base">
+            <img src="/atlas.svg" alt="" />
+            <img className="relief" src="/relief.webp" alt="" />
+            <img className="wash" src="/geo/wash.webp" alt="" />
+          </div>
+          <canvas className="landscape" aria-hidden="true" />
         </div>
-        <canvas className="landscape" aria-hidden="true" />
         <div className="pins" />
       </div>
       <div className="map-scale" title="Масштаб в центре карты">
@@ -565,10 +567,7 @@ export default function Atlas() {
               обозначают природные зоны. Приближайте карту, чтобы увидеть больше
               деталей.
             </p>
-            <p>
-              Границы современные. Берег Арала показан по данным конца 1950-х
-              годов.
-            </p>
+            <p>Берег Арала показан по данным конца 1950-х годов.</p>
           </>
         ) : (
           <>
@@ -577,8 +576,7 @@ export default function Atlas() {
             </a>
             <p>
               Цвет объединяет близкие события одной темы. Насыщенность не
-              указывает на число жертв. Границы современные. Арал показан по
-              контуру конца 1950-х.
+              указывает на число жертв. Арал показан по контуру конца 1950-х.
             </p>
           </>
         )}

@@ -1,3 +1,4 @@
+import { colors } from "./heatmap.mjs";
 import { chromium } from "playwright";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
@@ -89,7 +90,7 @@ try {
  .story{width:360px}
  main.playing footer{width:662px;max-width:none;left:576px;bottom:19px;height:62px}.rail button{font-size:16px}
  main:after{content:'Ашаршылық   /   1925 — 1933';position:absolute;top:19px;left:24px;color:#203748;font:800 24px var(--font);text-shadow:0 0 9px white}
- main:before{content:'Зоны событий и направления условны  ·  Современные границы';position:absolute;z-index:5;top:22px;right:26px;font:600 13px var(--font);color:#2d3e40;text-shadow:0 0 6px white}
+ main:before{content:'Зоны событий и направления условны';position:absolute;z-index:5;top:22px;right:26px;font:600 13px var(--font);color:#2d3e40;text-shadow:0 0 6px white}
  .story{top:0}
  #guide .speech{font-size:17px}
  .film-legend{position:absolute;z-index:5;bottom:22px;left:17px;width:205px;padding:9px;border-radius:10px;background:#fffef3;font-size:12px;line-height:1.5;display:grid;grid-template-columns:1fr 1fr;gap:4px}
@@ -97,14 +98,14 @@ try {
 
  `,
   });
-  await p.evaluate(() => {
+  await p.evaluate((palette) => {
     const box = document.createElement("div");
     box.className = "film-legend";
     box.innerHTML = ["Голод", "Миграция", "Выступления", "Политика", "Архивы"]
       .map(
         (name, i) =>
           '<span><i style="background:' +
-          ["#a63d2d", "#007997", "#c07717", "#665191", "#23644c"][i] +
+          palette[i] +
           '"></i>' +
           name +
           "</span>",
@@ -112,7 +113,7 @@ try {
       .join("");
     document.querySelector("main").append(box);
     document.querySelector(".play").click();
-  });
+  }, colors);
   await p.waitForSelector(".story", { state: "attached" });
   const cdp = await p.context().newCDPSession(p);
   let ms = 0;

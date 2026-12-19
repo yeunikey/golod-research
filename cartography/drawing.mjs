@@ -86,7 +86,7 @@ export async function drawing(refresh) {
   const canvas = surface(),
     c = canvas.getContext("2d");
   const lines = Object.fromEntries(
-    Object.entries(paths).map(([k, path]) => [k, new Path2D(path)]),
+    ["lakes", "sea", "rivers", "streams"].map((k) => [k, new Path2D(paths[k])]),
   );
   const sites = positions(binary);
   const plate = plates(),
@@ -228,10 +228,6 @@ export async function drawing(refresh) {
     c.lineCap = "round";
     c.lineJoin = "round";
     if (art) drawSymbols(s, bounds, v.d, ratio);
-    line(lines.border, "#80593785", 0.94);
-    line(lines.kaz, "#56341748", 5.3);
-    line(lines.kaz, "#ffebbb", 3.1);
-    line(lines.kaz, "#4f3727", 1.8);
     // Graticule at 5 degree intervals, computed before any screen rounding.
     const grid = new Path2D();
     for (let lon = 35; lon < 99; lon += 5) {

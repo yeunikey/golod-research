@@ -128,14 +128,14 @@ h1,
   @keyframes locate {
     from {
       opacity: 0;
-      box-shadow: 0 0 0 1px var(--c);
+      box-shadow: 0 0 3px var(--c);
     }
     36% {
       opacity: 1;
-      box-shadow: 0 0 0 6px #fff9;
+      box-shadow: 0 0 10px 5px #fff9;
     }
     to {
-      box-shadow: 0 0 0 17px #fff0;
+      box-shadow: 0 0 18px 10px #fff0;
     }
   }
   @keyframes photograph {
@@ -254,31 +254,11 @@ h1,
       box-shadow 0.28s,
       font-weight 0.25s;
   }
-  nav a {
-    position: relative;
-  }
-  nav a:after {
-    content: "";
-    position: absolute;
-    left: 25%;
-    right: 25%;
-    bottom: 3px;
-    height: 2px;
-    border-radius: 4px;
-    background: #386458;
-    scale: 0 1;
-    transition: scale 0.26s var(--settle);
-  }
-  nav a.active:after,
-  nav a:focus-visible:after {
-    scale: 1;
-  }
   .search,
   .assistant form {
     transition:
       background-color 0.25s,
-      box-shadow 0.25s,
-      border-color 0.25s;
+      box-shadow 0.25s;
   }
   .search:focus-within,
   .assistant form:focus-within {
