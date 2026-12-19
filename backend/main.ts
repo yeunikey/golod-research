@@ -67,6 +67,7 @@ class PythonSearch implements OnModuleDestroy {
     previous = "",
     documentId?: number,
     photoId?: number,
+    narrate?: number,
   ) {
     if (this.failed || this.pending.length >= 8)
       throw new ServiceUnavailableException();
@@ -79,6 +80,7 @@ class PythonSearch implements OnModuleDestroy {
           role,
           documentId,
           photoId,
+          narrate,
           previous: previous.slice(0, 300),
         }) + "\n",
       );
@@ -149,8 +151,23 @@ class AtlasController {
       previous?: string;
       documentId?: number;
       photoId?: number;
+      narrate?: number;
     },
   ) {
+    if (body?.narrate !== undefined) {
+      const year = body.narrate;
+      if (!Number.isInteger(year) || year < 1925 || year > 1933)
+        throw new BadRequestException("Недопустимый год показа");
+      return this.ai.search(
+        "Рассказ гида",
+        undefined,
+        0,
+        "",
+        undefined,
+        undefined,
+        year,
+      );
+    }
     if (typeof body?.q !== "string" || !body.q.trim())
       return { answer: "Введите вопрос", sources: [] };
     return this.ai.search(
@@ -171,7 +188,7 @@ async function start() {
   app.useStaticAssets(resolve("out"));
   app.enableShutdownHooks();
   await QR.toFile("QR.png", base, { width: 800 });
-  await QR.toFile("QR-watch.png", base+"#watch", { width: 800 });
+  await QR.toFile("QR-watch.png", base + "#watch", { width: 800 });
   await app.listen(4173, "0.0.0.0");
   console.log(base);
 }

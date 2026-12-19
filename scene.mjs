@@ -106,13 +106,19 @@ export function guide(c) {
   ball(0, 0, 0.973, 0.12, 0.02, 0.025, ink);
   const lips = ball(0, -0.53, 0.843, 0.205, 0.035, 0.038, 0x743f35);
   loop((t) => {
+    const voice = Number(c.dataset.mouth || 0) / 9;
     const talk = c.parentNode.classList.contains("talk");
     head.rotation.y = -0.14 + Math.sin(t * 0.9) * 0.15;
-    head.rotation.x = 0.04 * Math.sin(t * (talk ? 8 : 1.7));
+    head.rotation.x = 0.04 * Math.sin(t * (talk ? 8 : 1.7)) + voice * 0.022;
     head.rotation.z = Math.sin(t * 0.65) * 0.027;
     head.position.y = 0.46 + 0.021 * Math.sin(t * 1.7);
     eyes.forEach((e) => (e.scale.y = Math.sin(t * 2) > 0.993 ? 0.012 : 0.105));
-    lips.scale.y = talk ? 0.045 + 0.05 * Math.abs(Math.sin(t * 12)) : 0.033;
+    lips.scale.y = voice
+      ? 0.033 + voice * 0.085
+      : talk
+        ? 0.045 + 0.05 * Math.abs(Math.sin(t * 12))
+        : 0.033;
+    lips.position.y = -0.53 - voice * 0.036;
   });
   return dispose;
 }

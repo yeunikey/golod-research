@@ -7,6 +7,7 @@
     "test": "node checks.mjs",
     "test:layout": "node print-test.mjs",
     "test:story": "node story-test.mjs",
+    "test:voice": "node narration-test.mjs",
     "preview:day": "node preview.mjs",
     "build": "tsc -p backend && next build --webpack",
     "start": "node build-api/main.js",

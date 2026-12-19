@@ -3,6 +3,9 @@ import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, writeFileSync } from "node:fs";
 mkdirSync("qa", { recursive: true });
+execFileSync(".venv/Scripts/python.exe", ["ai/voice.py"], {
+  windowsHide: true,
+});
 const fps = +(process.env.FILM_FPS || 24);
 const executable = execFileSync(".venv/Scripts/python.exe", [
   "-c",
@@ -32,6 +35,18 @@ const encoder = spawn(
     "mjpeg",
     "-i",
     "-",
+    "-i",
+    "qa/narration.wav",
+    "-map",
+    "0:v",
+    "-map",
+    "1:a",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "-metadata:s:a:0",
+    "language=rus",
     "-c:v",
     "libx264",
     "-crf",
@@ -52,6 +67,9 @@ try {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   p.on("pageerror", (err) => console.log(err));
   const t0 = new Date("2026-12-19T12:00:00Z");
+  await p.addInitScript(() => {
+    window.__ATLAS_FILM__ = true;
+  });
   await p.clock.install({ time: t0 });
   await p.goto("http://localhost:4173/");
   await p.waitForSelector(".pin b");
@@ -63,7 +81,7 @@ try {
   await p.clock.pauseAt(new Date(t0.getTime() + 20000));
   await p.addStyleTag({
     content: `
- #guide span,nav,aside,#share,#toggle,#zoom,.chapterTools,.speed,.play,.every,.elapsed {display:none!important}
+ #guide span,nav,aside,#share,#toggle,#zoom,.chapterTools,.speed,.play,.every,.elapsed,.voice {display:none!important}
  main.playing #guide{bottom:0;right:10px;--guide-width:210px}
  .chapter{padding-bottom:19px;background:#fffdf7f7}
  .chapter p{font-size:16px}.chapter h3{font-size:21px}
@@ -74,6 +92,7 @@ try {
  .story{top:0}
  .chapter{border-radius:13px}
  .dateline b{font-size:46px}
+ .captions{font-size:20px;bottom:94px;width:675px}
  .film-legend{position:absolute;z-index:5;bottom:22px;left:17px;width:205px;padding:9px;border-radius:10px;background:#fffef3;font-size:12px;line-height:1.5;display:grid;grid-template-columns:1fr 1fr;gap:4px}
  .film-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 

@@ -2,6 +2,7 @@
 *.bin binary
 *.npy binary
 *.mp4 binary
+*.mp3 binary
 *.png binary
 *.webp binary
 *.jpeg binary

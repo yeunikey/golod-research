@@ -5,6 +5,7 @@ import places from "../places.json";
 import chapters from "../chapters.json";
 import { Sheet } from "./content";
 import { Guide } from "./guide";
+import { useNarration, SoundButton } from "./narration";
 import { ArchivePrints } from "./prints";
 import QR from "qrcode";
 
@@ -27,16 +28,13 @@ const clean = (s) =>
     .replaceAll("і", "и")
     .replaceAll("ө", "о")
     .replaceAll("ұ", "у");
-function Timeline({ year, change, playing, setPlaying, speed, setSpeed }) {
+function Timeline({ year, change, playing, togglePlay, speed, setSpeed }) {
   return (
     <footer>
       <button
         className="play"
         aria-label={playing ? "Пауза" : "Воспроизвести годы"}
-        onClick={() => {
-          if (!playing && (!year || year === 1933)) change(1925);
-          setPlaying(!playing);
-        }}
+        onClick={togglePlay}
       >
         {playing ? (
           <svg width="12" height="14" viewBox="0 0 12 14">
@@ -93,22 +91,19 @@ function Timeline({ year, change, playing, setPlaying, speed, setSpeed }) {
     </footer>
   );
 }
-function Chapter({ year, count, playing, speed, change }) {
+function Chapter({ year, count, playing, narrator, change }) {
   const scene = chapters[year - 1925];
   return (
-    <div
-      key={year}
-      className="story"
-      aria-live="polite"
-      style={{ "--duration": (year === 1930 ? 11 : 9) / speed + "s" }}
-    >
+    <div key={year} className="story" aria-live="polite">
       <div className="chapter">
         <div className="dateline">
           <b>{year}</b>
           <span>{scene.city}</span>
+          <SoundButton narrator={narrator} playing={playing} />
         </div>
         <h3>{scene.title}</h3>
         <p>{scene.body}</p>
+        {playing && <div className="caption-inline" ref={narrator.inline} />}
         {count === 0 && <small>События скрыты фильтром слоёв</small>}
         <div className="chapterTools">
           <a href={"#" + (scene.detail || "point" + scene.id)}>
@@ -134,7 +129,7 @@ function Chapter({ year, count, playing, speed, change }) {
             </button>
           )}
         </div>
-        {playing && <i className="elapsed" />}
+        {playing && <i className="elapsed" ref={narrator.progress} />}
       </div>
     </div>
   );
@@ -265,6 +260,18 @@ export default function Atlas() {
       location.pathname + location.search + (n ? "#year" + n : ""),
     );
   };
+  const narrator = useNarration({
+    year,
+    playing,
+    speed,
+    setPlaying,
+    advance: (next) => change(next, true),
+  });
+  const togglePlay = () => {
+    if (!playing && (!year || narrator.ended)) change(1925, true);
+    if (playing) setFold(innerWidth > 950);
+    setPlaying(!playing);
+  };
   const close = () => {
     location.hash = returnTo.current || (year ? "year" + year : "");
     returnTo.current = "";
@@ -324,8 +331,7 @@ export default function Atlas() {
       if (e.target.matches("input,textarea,button,a") || page || link) return;
       if (e.key === " ") {
         e.preventDefault();
-        if (!playing && (!year || year === 1933)) change(1925);
-        setPlaying(!playing);
+        togglePlay();
       } else if (e.key === "ArrowRight" && year < 1933)
         change(year ? year + 1 : 1925);
       else if (e.key === "ArrowLeft" && year > 1925) change(year - 1);
@@ -339,18 +345,7 @@ export default function Atlas() {
       surface.removeEventListener("wheel", pause);
       window.removeEventListener("keydown", key);
     };
-  }, [year, playing, page, link]);
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(
-      () => {
-        if (year === 1933) setPlaying(false);
-        else change(year + 1, true);
-      },
-      (year === 1930 ? 11000 : 9000) / speed,
-    );
-    return () => clearTimeout(timer);
-  }, [playing, year, speed]);
+  }, [year, playing, page, link, narrator.ended]);
   const slug = playing ? "watch" : page || (year ? "year" + year : "");
   const address = origin && origin + (slug ? "#" + slug : "");
   const pausePlayback = () => {
@@ -374,6 +369,10 @@ export default function Atlas() {
         (land ? "land-view" : year ? "dated" : "")
       }
     >
+      <audio ref={narrator.player} preload="auto" hidden />
+      {playing && (
+        <div key={year} className="captions" ref={narrator.captions} />
+      )}
       <div className="surface" aria-label="Карта Казахстана">
         <div className="base">
           <img src="/atlas.svg" alt="" />
@@ -475,7 +474,7 @@ export default function Atlas() {
           <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
             <path d="M2 0L14 7 2 14Z" fill="currentColor" />
           </svg>
-          Смотреть хронологию <span>1:23</span>
+          Хронология с гидом <span>1:23</span>
         </a>
         {!land && (
           <div id="layers">
@@ -605,7 +604,7 @@ export default function Atlas() {
         ))}
       </div>
       {year > 0 && !page && (
-        <Chapter {...{ year, count, playing, speed, change }} />
+        <Chapter {...{ year, count, playing, narrator, change }} />
       )}
       {!land && !year && !count && point < 0 && (
         <div className="yearNote">Выберите слои карты</div>
@@ -613,13 +612,7 @@ export default function Atlas() {
       {land ? (
         <LandscapeRail land={land} done={() => change(year)} />
       ) : (
-        <Timeline
-          {...{ year, change, playing, speed, setSpeed }}
-          setPlaying={(next) => {
-            if (!next) setFold(innerWidth > 950);
-            setPlaying(next);
-          }}
-        />
+        <Timeline {...{ year, change, playing, speed, setSpeed, togglePlay }} />
       )}
       <Guide playing={playing} onPause={pausePlayback} embedded={point >= 0} />
       {page && !land && <Sheet key={page} {...{ page, point, close, share }} />}

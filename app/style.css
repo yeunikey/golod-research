@@ -1675,6 +1675,31 @@ label:nth-child(2) i {
   line-height: 1.28;
   color: #6e6559;
 }
+.voice {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border-radius: 20px;
+  height: 34px;
+  min-width: 34px;
+  flex: none;
+  background: #e5ecea;
+  color: #24414c;
+}
+.voice:hover, .voice.blocked {
+  background: #24414c;
+  color: #fff;
+}
+.voice.blocked {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 10px;
+}
+.dateline:has(.blocked) {
+  gap: 7px;
+}
 .chapter h3 {
   font:
     600 19px/1.13 "Segoe UI",
@@ -1715,15 +1740,7 @@ label:nth-child(2) i {
   background: linear-gradient(90deg, #6cadbc, #20556b);
   width: 100%;
   transform-origin: left;
-  animation: progress var(--duration) linear both;
-}
-@keyframes progress {
-  from {
-    scale: 0 1;
-  }
-  to {
-    scale: 1 1;
-  }
+  scale: 0 1;
 }
 .speed {
   font-variant-numeric: tabular-nums;

@@ -215,6 +215,7 @@ export function mountMap(root) {
     lastStory,
     guideBox,
     qrBox,
+    captionBox,
     inputFrame = 0,
     pendingView;
   function storyBounds(pose) {
@@ -245,7 +246,7 @@ export function mountMap(root) {
     const high =
       guideBox && left + pw > guideBox.left - 8
         ? guideBox.top - ph - 8
-        : h - ph - 114;
+        : h - ph - (opts.playing ? 191 : 114);
     const top =
       opts.year === 1930 ? 86 : clamp(y - ph * 0.66, low, Math.max(low, high));
     return [left, top, left + pw, top + ph];
@@ -253,6 +254,7 @@ export function mountMap(root) {
   function layoutPhotos(pose) {
     guideBox = root.querySelector("#guide")?.getBoundingClientRect();
     qrBox = root.querySelector("#share")?.getBoundingClientRect();
+    captionBox = root.querySelector(".captions")?.getBoundingClientRect();
     const story = storyBounds(pose);
     if (story && w <= 950)
       root.style.setProperty("--story-top", h - story[1] + "px");
@@ -344,6 +346,9 @@ export function mountMap(root) {
         d: start.d + (end.d - start.d) * f,
       };
       if (t === 1 && duration > ms) {
+        // Keep the reading panel and its sound control still during the slow
+        // zoom. Photo placement already uses this same final camera pose.
+        if (w > 950 && !fixedStory) fixedStory = storyBounds(end);
         const u = clamp((now - t0 - ms) / (duration - ms), 0, 1),
           r = 0.5 - 0.5 * Math.cos(Math.PI * u);
         const direction = sceneYear === 1930 ? 0 : sceneYear % 2 ? 1 : -1;
@@ -380,7 +385,7 @@ export function mountMap(root) {
     heatmap.move(v);
     landscape.move(v, w, h, opts.art);
     const blocked = [...printBoxes];
-    for (const rect of [guideBox, qrBox]) {
+    for (const rect of [guideBox, qrBox, captionBox]) {
       if (rect?.width)
         blocked.push([rect.left, rect.top, rect.right, rect.bottom]);
     }

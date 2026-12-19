@@ -67,7 +67,7 @@ export function arrangePrints(
   const obstacles = [];
   if (story && !mobile) obstacles.push(pad(story, 20));
   for (const el of root.querySelectorAll(
-    "#zoom, #guide, #toggle, #share, footer",
+    "#zoom, #guide, #toggle, #share, footer, .captions",
   )) {
     if (el.offsetWidth && getComputedStyle(el).visibility !== "hidden")
       obstacles.push(pad(box(el), 9));
