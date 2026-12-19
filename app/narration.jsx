@@ -8,8 +8,8 @@ const recorded = (year) => ({
 const lead = score.lead * 1000;
 
 // Keep every word in its final line from the start, so wrapping a sentence
-// never moves the words already being read. Both layouts share the same clock.
-function subtitles(take, wide, small) {
+// never moves the words already being read.
+function subtitles(take, target) {
   const words = take.text.replaceAll(" —", "\u00a0—").split(" ");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const phrases = [];
@@ -20,16 +20,12 @@ function subtitles(take, wide, small) {
     }
     const span = document.createElement("span");
     span.textContent = text;
-    const copy = span.cloneNode(true);
     const line = phrases.at(-1).line;
     if (line.childNodes.length) line.append(" ");
     line.append(span);
-    return { span, copy };
+    return span;
   });
-  wide.replaceChildren(...phrases.map((p) => p.line));
-  small.replaceChildren(
-    ...nodes.flatMap(({ copy }, i) => (i ? [" ", copy] : [copy])),
-  );
+  target.replaceChildren(...phrases.map((p) => p.line));
   const ramp = (delta) =>
     reduced ? Number(delta >= 0) : Math.min(1, Math.max(0, (delta + 90) / 155));
   let previous = -1;
@@ -38,8 +34,7 @@ function subtitles(take, wide, small) {
     if (current !== previous) {
       for (const i of [previous, current]) {
         if (i < 0) continue;
-        const { span, copy } = nodes[i];
-        span.className = copy.className = i === current ? "reading" : "";
+        nodes[i].className = i === current ? "reading" : "";
       }
       previous = current;
     }
@@ -50,12 +45,12 @@ function subtitles(take, wide, small) {
     }
     for (let i = 0; i < nodes.length; i++) {
       const t = ramp(ms - take.starts[i]);
-      const { span, copy } = nodes[i];
+      const span = nodes[i];
       const opacity = String(1 - (1 - t) ** 2);
       if (span.style.opacity === opacity) continue;
-      span.style.opacity = copy.style.opacity = opacity;
+      span.style.opacity = opacity;
       if (!reduced)
-        span.style.transform = copy.style.transform =
+        span.style.transform =
           t === 1 ? "" : "translateY(" + (1 - t) ** 2 * 5 + "px)";
     }
   };
@@ -92,7 +87,6 @@ export function useNarration({ year, playing, speed, advance, setPlaying }) {
   const [ended, setEnded] = useState(false);
   const progress = useRef(null);
   const captions = useRef(null);
-  const inline = useRef(null);
 
   // Use the same media element for the entire tour. Unlock it during the
   // initiating click on mobile browsers, before the first camera move.
@@ -150,7 +144,7 @@ export function useNarration({ year, playing, speed, advance, setPlaying }) {
     }
     const speak = () => {
       clip.take ??= job?.take || recorded(year);
-      showText = subtitles(clip.take, captions.current, inline.current);
+      showText = subtitles(clip.take, captions.current);
       showText(Math.max(0, position() - lead));
       if (film) return;
       const take = clip.take;
@@ -187,11 +181,16 @@ export function useNarration({ year, playing, speed, advance, setPlaying }) {
         : audio.paused || audio.muted
           ? -1
           : audio.currentTime;
-      if (canvas)
-        canvas.dataset.mouth =
-          clip.take?.levels[Math.floor(seconds * 25)] || "0";
+      const level = clip.take?.levels[Math.floor(seconds * 25)] || "0";
+      if (canvas) canvas.dataset.mouth = level;
+      if (captions.current && !matchReduced)
+        captions.current.previousElementSibling.style.setProperty(
+          "--level",
+          level,
+        );
       frame = requestAnimationFrame(tick);
     };
+    const matchReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     tick();
     const timer = setTimeout(
       () => {
@@ -231,7 +230,7 @@ export function useNarration({ year, playing, speed, advance, setPlaying }) {
       setMuted(!muted);
     }
   }
-  return { player, progress, captions, inline, sound, muted, blocked, ended };
+  return { player, progress, captions, sound, muted, blocked, ended };
 }
 
 export function SoundButton({ narrator, playing }) {

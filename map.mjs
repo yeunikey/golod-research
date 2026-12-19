@@ -215,7 +215,6 @@ export function mountMap(root) {
     lastStory,
     guideBox,
     qrBox,
-    captionBox,
     inputFrame = 0,
     pendingView;
   function storyBounds(pose) {
@@ -238,26 +237,37 @@ export function mountMap(root) {
       opts.year === 1932
         ? Math.min(215, (w - minLeft) * 0.205)
         : Math.min(108, (w - minLeft) * 0.12);
-    const left =
+    let left =
       opts.year === 1930
         ? minLeft
         : clamp(right ? x + pad : x - pw - pad, minLeft, w - pw - 74);
+    // On short screens, place the chapter beside the QR instead of trying
+    // to squeeze it between the code and the guide's head.
+    if (
+      qrBox &&
+      guideBox &&
+      left + pw > qrBox.left - 8 &&
+      left + pw > guideBox.left - 8 &&
+      guideBox.top - qrBox.bottom < ph + 20
+    )
+      left = Math.max(minLeft, qrBox.left - pw - 14);
     const low = qrBox && left + pw > qrBox.left - 8 ? qrBox.bottom + 12 : 86;
     const high =
       guideBox && left + pw > guideBox.left - 8
         ? guideBox.top - ph - 8
-        : h - ph - (opts.playing ? 191 : 114);
+        : h - ph - 114;
     const top =
       opts.year === 1930 ? 86 : clamp(y - ph * 0.66, low, Math.max(low, high));
     return [left, top, left + pw, top + ph];
   }
   function layoutPhotos(pose) {
-    guideBox = root.querySelector("#guide")?.getBoundingClientRect();
     qrBox = root.querySelector("#share")?.getBoundingClientRect();
-    captionBox = root.querySelector(".captions")?.getBoundingClientRect();
+    guideBox = root.querySelector("#guide")?.getBoundingClientRect();
     const story = storyBounds(pose);
-    if (story && w <= 950)
+    if (story && w <= 950) {
       root.style.setProperty("--story-top", h - story[1] + "px");
+      guideBox = root.querySelector("#guide")?.getBoundingClientRect();
+    }
     const primary =
       selected >= 0
         ? selected
@@ -385,7 +395,7 @@ export function mountMap(root) {
     heatmap.move(v);
     landscape.move(v, w, h, opts.art);
     const blocked = [...printBoxes];
-    for (const rect of [guideBox, qrBox, captionBox]) {
+    for (const rect of [guideBox, qrBox]) {
       if (rect?.width)
         blocked.push([rect.left, rect.top, rect.right, rect.bottom]);
     }
@@ -461,18 +471,13 @@ export function mountMap(root) {
           [x, y - 34],
         );
       }
+      const free = ([u, k]) =>
+        fits([u - width / 2, k - height / 2, u + width / 2, k + height / 2]);
       const choice = important
-        ? [x, y + 28]
+        ? ([[x, y + 28], [x, y - 28], ...candidates].find(free) ?? [x, y + 28])
         : id === selected
           ? [x, y - 32]
-          : candidates.find(([u, k]) =>
-              fits([
-                u - width / 2,
-                k - height / 2,
-                u + width / 2,
-                k + height / 2,
-              ]),
-            );
+          : candidates.find(free);
       label.hidden = !choice && id !== selected;
       if (choice) {
         const [u, k] = choice;
@@ -747,6 +752,10 @@ export function mountMap(root) {
     if (!opts || (w === root.clientWidth && h === root.clientHeight)) return;
     w = root.clientWidth;
     h = root.clientHeight;
+    // A phone positions the chapter using the bottom sheet's CSS. Discard
+    // the last desktop camera translation before measuring its new bounds.
+    if (w <= 950)
+      root.querySelector(".story")?.style.removeProperty("transform");
     setCamera(stage(opts.year), 0);
     if (selected >= 0) {
       previous = v;

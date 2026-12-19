@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import places from "../places.json";
+import { Icon } from "./icons";
 
 const roles = ["Историк", "Архивист", "Демограф"];
 const suggestions = [
@@ -128,7 +129,7 @@ export function Assistant({
             .filter((q) => !log.some((m) => m.q === q))
             .map((q) => (
               <button key={q} onClick={() => ask(q)}>
-                {q}
+                {q} {item && <Icon name="link" size={15} />}
               </button>
             ))}
         </div>
@@ -194,7 +195,7 @@ export function Portrait({ talk = false }) {
     />
   );
 }
-export function Guide({ playing, onPause, embedded }) {
+export function Guide({ playing, year, captions, onPause, embedded }) {
   const [open, setOpen] = useState(false),
     [talk, setTalk] = useState(false);
   useEffect(() => {
@@ -213,6 +214,7 @@ export function Guide({ playing, onPause, embedded }) {
         <button
           id="guide"
           aria-label="Спросить гида"
+          title={playing ? "Приостановить показ и спросить гида" : undefined}
           aria-expanded={open}
           onClick={() => {
             if (playing) onPause();
@@ -220,7 +222,23 @@ export function Guide({ playing, onPause, embedded }) {
           }}
         >
           <Portrait talk={talk} />
-          <span>Спросить гида</span>
+          {playing ? (
+            <div className="speech">
+              <div className="waveform" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
+              <div key={year} className="captions" ref={captions} />
+            </div>
+          ) : (
+            <span className="guide-cta">
+              <Icon name="chat" size={19} />
+              Спросить гида
+            </span>
+          )}
         </button>
       )}
       <section id="chat" hidden={!open}>

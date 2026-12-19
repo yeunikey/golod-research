@@ -4,6 +4,7 @@ import documents from "../documents.json";
 import places from "../places.json";
 import archive from "../archive.json";
 import { Assistant, Portrait } from "./guide";
+import { Icon } from "./icons";
 import { layers, colors } from "../map.mjs";
 import photos from "../photos.json";
 import events from "../timeline.json";
@@ -105,13 +106,17 @@ function Point({ id, share }) {
   return (
     <div
       style={{ "--accent": colors[k] }}
+      data-place={id}
       className={"pointData" + (guide ? " guided" : "")}
     >
       <header className="record-heading">
         <div className="category">
           <i />
           {layers[k]}
-          <time>{date}</time>
+          <time>
+            <Icon name="date" size={14} />
+            {date}
+          </time>
         </div>
         <h2>{label}</h2>
         {title !== label && (
@@ -196,9 +201,14 @@ function Point({ id, share }) {
           </>
         )}
         {k === 1 && <StatsTable id={id} />}
-        <div className="citation">{src}</div>
         <details className="source">
-          <summary>Материалы и происхождение данных</summary>
+          <summary>
+            <Icon name="archive" size={19} />
+            <span>
+              Источник<span className="citation">{src}</span>
+            </span>
+            <Icon name="next" />
+          </summary>
           {source && <p>{source}</p>}
           {k === 0 && (
             <p>
@@ -223,17 +233,25 @@ function Point({ id, share }) {
           <a href="#about">Список источников ↗</a>
         </details>
         <h4>Связанные материалы</h4>
-        {related.map((i) => (
-          <a className="related" key={i} href={"#point" + i}>
-            {places[i].label} <span>{places[i].date}　→</span>
-          </a>
-        ))}
+        <div className="record-links">
+          {related.map((i) => (
+            <a className="related" key={i} href={"#point" + i}>
+              <span>{places[i].date}</span>
+              <strong>{places[i].label}</strong>
+              <Icon name="arrow" size={17} />
+            </a>
+          ))}
+        </div>
         <button className="action" onClick={share}>
+          <Icon name="qr" size={17} />
           QR-код страницы
         </button>
       </div>
       <div className="record-conversation">
-        <h3>Спросить гида</h3>
+        <h3>
+          <Icon name="chat" size={21} />
+          Спросить гида
+        </h3>
         <Assistant point={id} onBusy={setBusy} />
       </div>
     </div>

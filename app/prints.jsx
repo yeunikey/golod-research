@@ -1,5 +1,6 @@
 import photos from "../photos.json";
 import places from "../places.json";
+import { Icon } from "./icons";
 
 // Numbers refer to the original catalogue. A thematic pairing is not a
 // geolocation: the captions below distinguish context from dated evidence.
@@ -88,6 +89,7 @@ export function ArchivePrints({ year, point, remember }) {
                 onClick={remember}
                 aria-label={"Открыть в 3D · " + name}
               >
+                <Icon name="cube" size={13} />
                 3D
               </a>
             )}

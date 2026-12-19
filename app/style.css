@@ -1460,8 +1460,8 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   width: 100%;
   height: 100%;
   padding: 7px 7px 8px;
-  background: #fffdf5;
-  border-radius: 3px;
+  background: linear-gradient(120deg, #fffef8, #f9f2e1);
+  border-radius: 8px;
   box-shadow:
     0 1px 2px #3a26183b,
     1px 6px 13px #36291436,
@@ -1470,6 +1470,7 @@ dialog a.note:not(.related, .mediaLink, .film a) {
 }
 .paper img,
 .negative {
+  border-radius: 4px;
   display: block;
   width: 100%;
   height: 100%;
@@ -1485,11 +1486,11 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   background: #ddd8ca;
 }
 .print-title {
-  margin: 7px 2px 2px;
+  margin: 8px 3px 2px;
   font: bold 14px/1.1 var(--serif);
 }
 .paper small {
-  margin: 0 2px;
+  margin: 0 3px;
   font:
     11px/1.25 "Segoe UI",
     sans-serif;
@@ -1501,7 +1502,11 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  background: #554d46;
+  background:
+    radial-gradient(ellipse at center, #394540cc, #202e2cf2),
+    repeating-linear-gradient(125deg, #756950 0 1px, #384641 1px 5px);
+  outline: 1px solid #e9d5a550;
+  outline-offset: -6px;
   color: #fff9ee;
   font:
     13px/1.15 "Segoe UI",
@@ -1509,9 +1514,13 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   text-align: center;
 }
 .negative svg {
+  color: #eddbb5;
   flex: none;
 }
 .print-model {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   position: absolute;
   top: 12px;
   right: 12px;
@@ -1520,8 +1529,8 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   font:
     600 11px/1 "Segoe UI",
     sans-serif;
-  background: #232a2bba;
-  padding: 6px 8px;
+  background: #203a35ed;
+  padding: 5px 7px;
 }
 .print-model:hover {
   background: #203c46;
@@ -1587,8 +1596,8 @@ label:nth-child(2) i {
 }
 .pin.prominent:not(.chosen) span {
   font-size: 20px;
-  top: 28px !important;
-  left: 0 !important;
+  top: 28px;
+  left: 0;
   display: block;
   color: #29333c;
   text-shadow:
@@ -1633,20 +1642,34 @@ label:nth-child(2) i {
   left: 0;
   top: 0;
   z-index: 4;
-  width: clamp(284px, 24vw, 354px);
+  width: clamp(308px, 26vw, 392px);
   pointer-events: none;
 }
 .chapter {
-  background: #fffefaef;
-  border: 1px solid #fff;
-  border-radius: 17px;
-  padding: 18px 21px 12px;
-  box-shadow: 0 6px 25px #2b2d3421;
-  backdrop-filter: blur(9px);
+  background: #fffdf6;
+  border: 1px solid #fffdf4;
+  border-radius: 18px;
+  padding: 19px 21px 13px;
+  box-shadow:
+    0 8px 28px #33231030,
+    0 2px 4px #37240d12;
+  isolation: isolate;
   position: relative;
   overflow: hidden;
   animation: chapter-in 0.75s 0.25s both;
   pointer-events: auto;
+}
+.chapter:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 105px;
+  z-index: -1;
+  mask-image: linear-gradient(black 48%, transparent 98%);
+  background:
+    linear-gradient(0deg, #fffdf6, transparent 75%),
+    linear-gradient(90deg, #fffdf6 7%, #fffdf6db 47%, #fffdf667),
+    url(/steppe.png) right center / cover no-repeat;
 }
 @keyframes chapter-in {
   from {
@@ -1665,15 +1688,21 @@ label:nth-child(2) i {
   gap: 12px;
 }
 .dateline b {
-  font: 38px/1 var(--serif);
-  color: #8c392d;
-  letter-spacing: -1px;
+  font: bold 38px/1 var(--serif);
+  color: #903c27;
+  letter-spacing: -1.5px;
 }
 .dateline span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.28;
-  color: #6e6559;
+  color: #434b3f;
+}
+.dateline svg {
+  flex: none;
 }
 .voice {
   display: flex;
@@ -1685,10 +1714,14 @@ label:nth-child(2) i {
   height: 34px;
   min-width: 34px;
   flex: none;
-  background: #e5ecea;
-  color: #24414c;
+  background: #fffdf6ed;
+  box-shadow:
+    0 1px 4px #492c1721,
+    inset 0 0 0 1px #8b815336;
+  color: #21483f;
 }
-.voice:hover, .voice.blocked {
+.voice:hover,
+.voice.blocked {
   background: #24414c;
   color: #fff;
 }
@@ -1701,26 +1734,35 @@ label:nth-child(2) i {
   gap: 7px;
 }
 .chapter h3 {
-  font:
-    600 19px/1.13 "Segoe UI",
-    Arial;
-  letter-spacing: -0.4px;
-  margin: 13px 0 7px;
+  font: bold clamp(21px, 1.65vw, 27px)/1.14 var(--serif);
+  color: #242f27;
+  letter-spacing: -0.55px;
+  margin: 15px 0 9px;
 }
 .chapter p {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.52;
+  color: #363b34;
+  font-size: clamp(14px, 1.04vw, 16px);
+  line-height: 1.55;
 }
 .chapterTools {
-  margin-top: 12px;
-  border-top: 1px solid #e2ded4;
-  padding-top: 7px;
-  color: #215568;
+  margin-top: 17px;
+  border-top: 1px solid #e2dbca;
+  padding-top: 11px;
+  gap: 7px;
+  color: #22493f;
 }
 .chapterTools a {
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
   font-weight: 600;
+}
+.chapterTools a + a {
+  font-size: 12px;
+  color: #685d50;
+  margin-left: 5px;
 }
 .chapterTools a:hover {
   text-decoration: underline;
@@ -1729,15 +1771,24 @@ label:nth-child(2) i {
   flex: 1;
 }
 .chapterTools button {
-  font: 22px/1.2 Arial;
-  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #dcd7c9;
+  border-radius: 50%;
+  background: #faf7ee;
+}
+.chapterTools button:hover {
+  background: #23493e;
+  color: white;
 }
 .elapsed {
   position: absolute;
   bottom: 0;
   left: 0;
   height: 3px;
-  background: linear-gradient(90deg, #6cadbc, #20556b);
+  background: #316451;
   width: 100%;
   transform-origin: left;
   scale: 0 1;
@@ -1777,7 +1828,7 @@ label:nth-child(2) i {
     font-size: 27px;
   }
   .chapter h3 {
-    font-size: 17px;
+    font-size: 20px;
     margin: 7px 0 4px;
   }
   .chapter p {

@@ -5,6 +5,7 @@ import places from "../places.json";
 import chapters from "../chapters.json";
 import { Sheet } from "./content";
 import { Guide } from "./guide";
+import { Icon } from "./icons";
 import { useNarration, SoundButton } from "./narration";
 import { ArchivePrints } from "./prints";
 import QR from "qrcode";
@@ -98,20 +99,23 @@ function Chapter({ year, count, playing, narrator, change }) {
       <div className="chapter">
         <div className="dateline">
           <b>{year}</b>
-          <span>{scene.city}</span>
+          <span>
+            <Icon name="place" size={15} />
+            {scene.city}
+          </span>
           <SoundButton narrator={narrator} playing={playing} />
         </div>
         <h3>{scene.title}</h3>
         <p>{scene.body}</p>
-        {playing && <div className="caption-inline" ref={narrator.inline} />}
         {count === 0 && <small>События скрыты фильтром слоёв</small>}
         <div className="chapterTools">
           <a href={"#" + (scene.detail || "point" + scene.id)}>
-            {year === 1930 ? "Данные о миграции" : "Подробнее"} ↗
+            {year === 1930 ? "Данные о миграции" : "Подробнее"}{" "}
+            <Icon name="arrow" />
           </a>
           {scene.href && (
             <a href={scene.href} target="_blank" rel="noreferrer">
-              Источник ↗
+              Источник <Icon name="link" size={13} />
             </a>
           )}
           <span />
@@ -120,12 +124,12 @@ function Chapter({ year, count, playing, narrator, change }) {
               aria-label="Предыдущий год"
               onClick={() => change(year - 1)}
             >
-              ‹
+              <Icon name="previous" />
             </button>
           )}
           {year < 1933 && (
             <button aria-label="Следующий год" onClick={() => change(year + 1)}>
-              ›
+              <Icon name="next" />
             </button>
           )}
         </div>
@@ -269,6 +273,7 @@ export default function Atlas() {
   });
   const togglePlay = () => {
     if (!playing && (!year || narrator.ended)) change(1925, true);
+    else if (!playing && page) change(year, true);
     if (playing) setFold(innerWidth > 950);
     setPlaying(!playing);
   };
@@ -370,9 +375,6 @@ export default function Atlas() {
       }
     >
       <audio ref={narrator.player} preload="auto" hidden />
-      {playing && (
-        <div key={year} className="captions" ref={narrator.captions} />
-      )}
       <div className="surface" aria-label="Карта Казахстана">
         <div className="base">
           <img src="/atlas.svg" alt="" />
@@ -614,7 +616,13 @@ export default function Atlas() {
       ) : (
         <Timeline {...{ year, change, playing, speed, setSpeed, togglePlay }} />
       )}
-      <Guide playing={playing} onPause={pausePlayback} embedded={point >= 0} />
+      <Guide
+        playing={playing}
+        year={year}
+        captions={narrator.captions}
+        onPause={pausePlayback}
+        embedded={point >= 0}
+      />
       {page && !land && <Sheet key={page} {...{ page, point, close, share }} />}
       {link && <Share link={link} close={() => setLink("")} />}
     </main>

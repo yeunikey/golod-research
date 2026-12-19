@@ -67,7 +67,7 @@ export function arrangePrints(
   const obstacles = [];
   if (story && !mobile) obstacles.push(pad(story, 20));
   for (const el of root.querySelectorAll(
-    "#zoom, #guide, #toggle, #share, footer, .captions",
+    "#zoom, #guide .portrait, #guide .speech, #guide .guide-cta, #toggle, #share, footer",
   )) {
     if (el.offsetWidth && getComputedStyle(el).visibility !== "hidden")
       obstacles.push(pad(box(el), 9));
@@ -117,6 +117,11 @@ export function arrangePrints(
     // Include the edges of the text panel in addition to regular layout slots.
     const xs = [aimX],
       ys = [aimY];
+    if (landscape && nameBox) {
+      // Narrow gaps between a label and the guide can fall between grid slots.
+      xs.push(nameBox[0] - pw - 6, nameBox[2] + 6);
+      ys.push(nameBox[1] - ph - 6, nameBox[3] + 6);
+    }
     if (story && !mobile) {
       xs.push(
         story[0] - pw - 25,

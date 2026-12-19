@@ -86,6 +86,25 @@ try {
       take.text,
     );
     await p.waitForSelector(".captions .reading");
+    const placement = await p.evaluate(() => {
+      const text = document
+        .querySelector("#guide .speech")
+        .getBoundingClientRect();
+      const face = document
+        .querySelector("#guide canvas")
+        .getBoundingClientRect();
+      const rail = document.querySelector("footer").getBoundingClientRect();
+      return (
+        text.top >= face.bottom - 8 &&
+        text.left > rail.right &&
+        text.bottom <= innerHeight &&
+        text.right <= innerWidth
+      );
+    });
+    assert(
+      placement,
+      "Captions must sit below the guide and clear of the year slider",
+    );
     const rendered = await p
       .locator(".captions span")
       .evaluateAll((words) => words.map((w) => +w.style.opacity));
@@ -138,9 +157,9 @@ try {
   await playing(phone, 1925);
   assert.equal(await phone.getAttribute("audio", "data-source"), "recording");
   await phone.waitForTimeout(2450);
-  await phone.waitForSelector(".caption-inline .reading");
+  await phone.waitForSelector("#guide .captions .reading");
   assert.equal(
-    await phone.locator(".caption-inline").textContent(),
+    (await phone.locator(".captions div").allTextContents()).join(" "),
     await phone.getAttribute("audio", "data-text"),
   );
   await phone.screenshot({ path: "qa/voice-written.png" });
@@ -148,7 +167,7 @@ try {
   await phone.waitForFunction(() => document.querySelector("audio").paused);
   await phone.tap(".voice");
   await playing(phone, 1933);
-  await phone.tap("#guide");
+  await phone.tap("#guide .speech");
   await phone.waitForFunction(() => document.querySelector("audio").paused);
   await phone.waitForSelector("#chat:not([hidden])");
   assert.deepEqual(errors, []);
