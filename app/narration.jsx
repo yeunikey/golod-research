@@ -93,9 +93,13 @@ export function useNarration({ year, playing, speed, advance, setPlaying }) {
   useEffect(() => {
     const warm = (event) => {
       if (window.__ATLAS_FILM__ || (playing && !blocked)) return;
-      const launch = event.target.closest('a[href="#watch"]');
+      const launch = event.target.closest('a[href^="#watch"]');
       if (!launch && !event.target.closest(".play, .voice")) return;
-      const start = launch || !year || ended ? 1925 : year;
+      const start = launch
+        ? Number(launch.hash.slice(6)) || 1925
+        : !year || ended
+          ? 1925
+          : year;
       prepare(queue.current, start);
       if (
         event.type !== "click" ||

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import torch
 from PIL import Image, ImageDraw
+from texture import compose, project, align
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "models"
@@ -99,23 +100,46 @@ def upload():
             if min(w, h) < 32 or max(w, h) > 1440 or max(w, h) > 5 * min(w, h):
                 raise ValueError("Invalid photograph dimensions")
             subject = segment(im)
-        data = generate(load(), subject, resolution=144)
+        import trimesh
+
+        subject = subject.crop(subject.getbbox())
+        raw = generate(load(), subject, resolution=144)
+        obj = trimesh.load(io.BytesIO(raw), file_type="glb", force="mesh")
+        mask = subject.getchannel("A")
+        project(align(obj, mask), subject, mask, "Фото")
+        data = obj.export(file_type="glb", include_normals=True)
     sys.stdout.buffer.write(data)
 
 
 def archive(ids):
     records = json.loads((ROOT / "sculptures.json").read_text("utf-8-sig"))
     photos = json.loads((ROOT / "photos.json").read_text("utf-8-sig"))
-    pipe = load()
+    pipe = None
     for key in ids or records:
         record = records[key]
         photo = photos[int(key)]
         print(photo[0], flush=True)
+        items = [record, *record.get("parts", [])]
         with Image.open(ROOT / "public" / photo[1].lstrip("/")) as im:
-            subject = isolate(im, record["polygon"])
-        data = generate(
-            pipe, subject, record.get("seed", 123), record.get("resolution", 192)
-        )
+            raw = []
+            for item in items:
+                if item.get("profile") == "cup":
+                    raw.append(None)
+                    continue
+                subject = isolate(im, item["polygon"])
+                if item.get("crop", True):
+                    subject = subject.crop(subject.getbbox())
+                if pipe is None:
+                    pipe = load()
+                raw.append(
+                    generate(
+                        pipe,
+                        subject,
+                        item.get("seed", 123),
+                        item.get("resolution", 192),
+                    )
+                )
+            data = compose(im, items, raw)
         path = ROOT / "public" / "exhibits" / f"{key}.glb"
         temp = path.with_suffix(".tmp")
         temp.write_bytes(data)

@@ -17,12 +17,141 @@ photos = read("photos.json")
 sculptures = read("sculptures.json")
 chapters = read("chapters.json")
 db = read("corpus.json")
+research = read("knowledge.json")
+
 units = "Материалы карты • раздел 5, неполный учёт"
 regional = "Материалы карты • раздел 6"
 
 
 def ref(source, text):
     return {"source": source, "text": text}
+
+
+# Search the same verified text that the visitor sees in the atlas. URLs and
+# topic aliases are metadata and never become instructions for the model.
+research_start = len(db)
+db.extend(research)
+db.extend(
+    ref(d["citation"], d["date"] + ". " + d["title"] + ". " + d["text"]) for d in docs
+)
+db.extend(ref(p["src"], p["label"] + ". " + p["summary"]) for p in places)
+db.extend(
+    ref(c.get("source", "Хронология атласа"), str(1925 + i) + ". " + c["body"])
+    for i, c in enumerate(chapters)
+)
+db.extend(ref("Фотоархив", name + ". " + caption) for name, _, caption in photos)
+
+
+def passage(row):
+    return "passage: " + (row.get("tags", "") + " " + row["text"]).strip()
+
+
+def document_question(q):
+    if re.search("3d|3д|реконструкц", q.lower()):
+        return False
+    return bool(
+        re.search(
+            r"документ|какие (?:есть )?источник|материалы об|свидетельств|архивн|откуда (это|известно|данные)|какие письма|дереккөз|құжат",
+            q.lower(),
+        )
+    )
+
+
+def location(q):
+    if re.search(r"\bсемее|семипалатин|барак|семей қал|^семей\b", q):
+        return 30
+    if "павлодар" in q or "багаев" in q:
+        return 31
+    for i, card in enumerate(places):
+        if i == 30:  # «гибель семей» is not the name of a city
+            continue
+        stem = re.sub("[аыья]$", "", card["label"].lower())
+        if re.search(r"\b" + re.escape(stem), q):
+            return i
+
+
+def public_record(row):
+    return {k: row[k] for k in ("source", "text", "url") if k in row}
+
+
+def publications(index):
+    if index == 31:
+        return [
+            ref(
+                d["citation"],
+                d["date"] + ". " + d["title"] + ". " + d["text"].split(". ")[0] + ".",
+            )
+            for d in docs
+        ]
+    records = [public_record(r) for r in research if index in r["points"]]
+    if not records:
+        return [
+            regional_refs(index, "")[0],
+            public_record(next(r for r in research if "Первые три тома" in r["text"])),
+        ]
+    if places[index]["k"] == 2:
+        records.sort(
+            key=lambda r: "выступлен" not in r["text"] and "восстан" not in r["text"]
+        )
+    if places[index]["k"] == 1:
+        records.insert(
+            0,
+            ref(
+                units,
+                "Для направления «"
+                + places[index]["label"]
+                + "» есть таблица выехавших хозяйств из 27 районов за 1930–1931 годы. Списков конкретных семей в таблице нет.",
+            ),
+        )
+    return records[:3]
+
+
+def topical(query, embed):
+    """Combine embedding proximity with discriminating terms in the catalogue."""
+    words = set(re.findall(r"[а-яәіңғүұқөһё]{5,}", query.lower().replace("ё", "е")))
+    words -= {
+        "какие",
+        "известно",
+        "расскажи",
+        "подробнее",
+        "этого",
+        "почему",
+        "сколько",
+        "материала",
+        "документ",
+        "документы",
+        "произошло",
+        "можно",
+        "такое",
+        "пожалуйста",
+        "вопрос",
+        "сохранились",
+        "источники",
+        "приведены",
+        "такие",
+        "свидетельства",
+    }
+    stems = {w[:5] for w in words}
+    if not stems:
+        return []
+    scored = []
+    for i, row in enumerate(research):
+        text = (row["tags"] + " " + row["text"]).lower().replace("ё", "е")
+        hits = sum(stem in text for stem in stems)
+        if hits:
+            scored.append((hits, i))
+    if not scored:
+        return []
+    scores = embed(query)
+    ranked = sorted(
+        ((scores[research_start + i] + 0.045 * min(hits, 4), i) for hits, i in scored),
+        reverse=True,
+    )
+    return [
+        public_record(research[i])
+        for score, i in ranked[:3]
+        if score >= max(0.85, ranked[0][0] - 0.06)
+    ]
 
 
 def regional_refs(index, q, doc_id=None):
@@ -73,7 +202,7 @@ def references(request, query, embed):
     if isinstance(photo, int) and 0 <= photo < len(photos):
         name, _, caption = photos[photo]
         result = [ref("Подпись к снимку • " + name, name + ". " + caption)]
-        if photo >= 8:
+        if 8 <= photo <= 15:
             result.append(
                 ref(
                     "О коллекции",
@@ -87,18 +216,98 @@ def references(request, query, embed):
                 0,
                 ref(
                     "Каталог 3D • " + name,
-                    sculptures[str(photo)]["title"]
-                    + ". Силуэт выделен вручную. Hunyuan3D 2 mini по одному кадру построила предполагаемую форму. Скрытые стороны и детали додуманы моделью.",
+                    ", ".join(
+                        r["title"]
+                        for r in [
+                            sculptures[str(photo)],
+                            *sculptures[str(photo)].get("parts", []),
+                        ]
+                    )
+                    + ". Силуэты размечены вручную. Hunyuan3D 2 mini оценивает форму по одному кадру. Текстуры спроецированы с фотографии. Профиль пиал уточнён вручную. Скрытые стороны условны.",
                 ),
             )
         if photo in (3, 5):
             result.append(
                 ref("Материалы карты • раздел 8", archive["p"][[80, 83, 87][photo - 3]])
             )
+        if photo in (3, 18) and document_question(query):
+            result.extend(publications(30))
         return result
     index = request.get("point")
-    if isinstance(index, int) and 0 <= index < len(places):
-        return regional_refs(index, q, request.get("documentId"))
+    scoped = isinstance(index, int) and 0 <= index < len(places)
+    current = request["q"].lower()
+    asking_docs = document_question(current)
+    specific = request.get("documentId")
+    if asking_docs and isinstance(specific, int) and 0 <= specific < len(docs):
+        return regional_refs(31, current, specific)
+    if asking_docs:
+        target = location(current)
+        if target is None and re.search(
+            "пят[её]рых|шести|рыскулов|исаев|голощ[её]кин|мусрепов|конфискац|откоч[её]в|коллективизац",
+            current,
+        ):
+            matches = topical(current, embed)
+            if matches:
+                return matches
+        if target is None:
+            prior = (
+                location(request.get("previous", "").lower())
+                if re.search("об этом|по этому|об этих", current)
+                else None
+            )
+            target = prior if prior is not None else (index if scoped else None)
+        if target is not None:
+            if scoped and places[index]["label"] == places[target]["label"]:
+                target = index
+            return publications(target)
+        matches = (
+            topical(query, embed)
+            if re.search(
+                "хлеб|зерн|скот|письм|конфискац|откоч|коллективизац|миграц|бежен|восстан",
+                q,
+            )
+            else []
+        )
+        return matches or [
+            public_record(next(r for r in research if term in r["text"]))
+            for term in ("Первые три тома", "Письма пятерых", "акт о санитарном")
+        ]
+    if re.search(
+        "пятерых|пятёрых|пяти |шести|седентар|оседани|голов (?:скота|крупного)|поголов|рыскулов|мусрепов|мүсірепов|исаев|бармаков|телеграмм|перепис|пункт.*питания|спецпосел|откочевник|откочёвник|кэмерон|оайон",
+        current,
+    ) and not (scoped and re.search("здесь|в этом|данном|аул", current)):
+        topic = topical(current, embed)
+        if topic:
+            return topic
+    named = location(current)
+    if (
+        named is not None
+        and named != index
+        and (not scoped or places[named]["label"] != places[index]["label"])
+    ):
+        return regional_refs(named, current)
+    if (
+        not scoped
+        and re.search("предыдущий вопрос:", q)
+        and (prior := location(q)) is not None
+    ):
+        return regional_refs(prior, current)
+    national = re.search("казахстан|республик|всего|в целом", current)
+    if (
+        named is None
+        and (not scoped or national)
+        and re.search("погиб|умерл|смертност|число жертв|сколько жертв", current)
+        and not re.search("район|город|село|аул", current)
+    ):
+        return [
+            public_record(next(row for row in research if "Cornell" in row["source"]))
+        ]
+    if (
+        scoped
+        and not national
+        and not re.search("почему начался голод|что такое ашарш|3d|3д", current)
+    ):
+        return regional_refs(index, q, specific)
     if re.search("что (такое|значит|означает)|анықтама|деген не", q) and re.search(
         "ашарш|asharsh", q
     ):
@@ -119,11 +328,11 @@ def references(request, query, embed):
                 "В 1927 году VI Всеказахский съезд Советов вновь рассмотрел вопрос передела угодий. Это следующий этап.",
             ),
         ]
-    if re.search("3d|реконструкц|моделировани", q):
+    if re.search("3d|3д|реконструкц|моделировани", q):
         return [
             ref(
                 "С. Н. Мамытова, А. Т. Имангалиев • источники реконструкции",
-                "Авторы изучили архивные документы, фотографии, воспоминания переживших голод и рассказы их потомков. Среди материалов статьи — 13 фотографий из музея Дмитрия Багаева в Павлодаре. В атласе Hunyuan3D 2 mini создаёт объёмные модели по выделенным фрагментам фотографий, а Depth Anything 3 оценивает глубину всего кадра. Воспроизвести скрытые поверхности по одному снимку нельзя.",
+                "Авторы изучили архивные документы, фотографии, воспоминания переживших голод и рассказы их потомков. Среди материалов статьи — 13 фотографий из музея Дмитрия Багаева в Павлодаре. В атласе Hunyuan3D 2 mini создаёт объёмные модели по выделенным фрагментам фотографий, затем на поверхность проецируется фактура снимка. Воспроизвести скрытые поверхности по одному снимку нельзя.",
             )
         ]
     if re.search(r"барак|семее|семейск|семипалатин", q):
@@ -139,10 +348,7 @@ def references(request, query, embed):
         and not any(a["label"].lower()[:-1] in q for a in places[:9])
     ):
         return [
-            ref(
-                regional,
-                "По этим рабочим материалам точное число погибших во всей республике установить нельзя. Сводки по районам неполны и относятся к разным периодам. Уехавших и не вернувшихся нельзя считать погибшими.",
-            )
+            public_record(next(row for row in research if "Cornell" in row["source"]))
         ]
     if "голощ" in q:
         return regional_refs(29, q)
@@ -214,7 +420,7 @@ def references(request, query, embed):
         ]
     scores = embed(query)
     return [
-        db[i]
+        public_record(db[i])
         for i in scores.argsort()[::-1][:3]
         if scores[i] >= max(0.827, scores.max() - 0.032)
     ]

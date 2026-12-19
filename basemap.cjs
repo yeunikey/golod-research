@@ -1,6 +1,6 @@
 // Fixed north-up Mercator tile. The browser transforms this and the relief together.
 const world = require("world-atlas/countries-50m.json");
-const { feature } = require("topojson-client");
+const { feature, mesh } = require("topojson-client");
 const hydro = require("./hydro.json");
 const fs = require("node:fs");
 const merc = (b) =>
@@ -36,6 +36,16 @@ for (const f of land.features) {
   if (!d) continue;
   svg += '<path fill="#f0e2c5" fill-rule="evenodd" d="' + d + '"/>';
 }
+const borders = mesh(world, world.objects.countries, (a, b) => a !== b)
+  .coordinates.filter((line) =>
+    line.some(([x, y]) => x > -18 && x < 154 && y > -14 && y < 84),
+  )
+  .map((line) => path(line, false))
+  .join("");
+svg +=
+  '<path fill="none" stroke="#65472f" stroke-opacity=".62" stroke-linecap="round" stroke-dasharray="10 5" stroke-width="2.1" d="' +
+  borders +
+  '"/>';
 hydro.forEach((rings, i) => {
   svg +=
     '<path d="' +

@@ -435,26 +435,6 @@ dialog.info {
   flex-direction: column;
   min-height: min-content;
 }
-.record-conversation .roles {
-  padding: 0;
-  gap: 0;
-  flex-wrap: nowrap;
-  margin: 12px 0 16px;
-}
-.record-conversation .roles button {
-  flex: 1;
-  padding: 9px 1px;
-  border-radius: 0;
-  color: #675f50;
-  font-weight: 500;
-  font-size: clamp(12px, 0.95vw, 14px);
-}
-.record-conversation .roles [aria-pressed="true"] {
-  color: #1a4a41;
-  font-weight: 650;
-  background: #e3e9e2;
-  border-radius: 9px;
-}
 .record-conversation .prompts button {
   width: 100%;
   display: flex;

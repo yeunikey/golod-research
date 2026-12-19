@@ -281,56 +281,113 @@ function Point({ id, share }) {
     </div>
   );
 }
-function Gallery() {
+function Gallery({ models }) {
+  const [filter, select] = useState(0);
+  const groups = [
+    "Все",
+    "События голода",
+    "Быт",
+    "Турксиб",
+    "Страницы издания",
+    "Архив Президента РК",
+  ];
+  const items = photos
+    .map((_, i) => i)
+    .filter((i) => ![3, 5].includes(i) && (!models || sculptures[i]));
+  const group = (i) =>
+    i === 6 || i === 7
+      ? 4
+      : [0, 8, 9].includes(i)
+        ? 2
+        : i >= 16
+          ? 5
+          : i >= 10
+            ? 3
+            : 1;
   return (
     <>
-      <small>Коллекция проекта</small>
-      <h2>Фотоархив</h2>
+      <h2>{models ? "3D-сцены" : "Фотоархив"}</h2>
       <p>
-        В коллекции есть тяжёлые свидетельства голода. Для снимков с известным
-        местом хранения приведена архивная ссылка или подпись из рабочего
-        документа.
+        {models
+          ? "Сначала вы увидите снимок, затем сможете повернуть объекты и рассмотреть детали. Скрытые стороны реконструированы условно."
+          : "Свидетельства голода и фотографии повседневной жизни. Снимки быта и Турксиба показывают контекст эпохи."}
       </p>
-      <h3>Из снимка в 3D</h3>
-      <p>
-        Сравните архивный кадр с объёмной моделью отдельной фигуры или предмета.
-      </p>
-      <div className="gallery">
-        {Object.keys(sculptures).map((key) => (
-          <PhotoLink key={key} index={+key} large />
-        ))}
+      <div className="shelf" role="group" aria-label="Темы">
+        {groups.map(
+          (name, i) =>
+            (!i || items.some((k) => group(k) === i)) && (
+              <button
+                key={name}
+                aria-pressed={filter === i}
+                onClick={() => select(i)}
+              >
+                {name}
+              </button>
+            ),
+        )}
       </div>
-      <h3>Павлодарский район</h3>
-      {documents.map((doc, i) => (
-        <a className="note" key={i} href={"#doc" + i}>
-          {doc.date} · {doc.title} ↗
-        </a>
-      ))}
-      <h3>Фотографии и страницы издания</h3>
       <div className="gallery">
-        {[0, 1, 2, 7, 6]
-          .filter((i) => !sculptures[i])
+        {items
+          .filter((i) => !filter || group(i) === filter)
           .map((i) => (
-            <PhotoLink key={i} index={i} large />
+            <a
+              className="plate"
+              key={i}
+              href={(models ? "#model" : "#photo") + i}
+            >
+              <div>
+                <img
+                  className={models ? "scene-preview" : undefined}
+                  src={
+                    models ? "/exhibits/preview-" + i + ".jpg" : photos[i][1]
+                  }
+                  alt=""
+                />
+                {sculptures[i] && (
+                  <span>
+                    <Icon name="cube" size={14} />
+                    3D
+                  </span>
+                )}
+              </div>
+              <strong>{models ? sculptures[i].title : photos[i][0]}</strong>
+              <small>
+                {models
+                  ? photos[i][0]
+                  : i >= 16
+                    ? [
+                        "Заготовки · 1931",
+                        "Славянка · без даты",
+                        "Семей · без даты",
+                      ][i - 16]
+                    : i >= 10
+                      ? "Турксиб · 1930"
+                      : i >= 8
+                        ? "Архив РАН · 1927"
+                        : i === 4
+                          ? "Д. Багаев · 1932"
+                          : i === 7
+                            ? "Страница 65"
+                            : "Страница 60"}
+              </small>
+            </a>
           ))}
       </div>
-      <h3>Жизнь и труд в Казахстане</h3>
-      <p>
-        Снимки 1927 и 1930-х годов показывают быт и строительство Турксиба. По
-        ним нельзя судить о судьбе конкретных людей во время голода.
-      </p>
-      <div className="gallery">
-        {Object.keys(sources)
-          .filter((k) => !sculptures[k])
-          .map((k) => (
-            <PhotoLink key={k} index={+k} large />
+      {!models && (
+        <>
+          <details>
+            <summary>Фотографии с тяжёлыми сценами</summary>
+            <PhotoLink index={3} />
+            <PhotoLink index={5} />
+          </details>
+          <h3>Документы Павлодарского района</h3>
+          {documents.map((doc, i) => (
+            <a className="note" key={i} href={"#doc" + i}>
+              {doc.date} · {doc.title} ↗
+            </a>
           ))}
-      </div>
-      <details>
-        <summary>Фотографии с тяжёлыми сценами</summary>
-        <PhotoLink index={3} />
-        <PhotoLink index={5} />
-      </details>
+        </>
+      )}
     </>
   );
 }
@@ -343,15 +400,16 @@ function Photograph({ id }) {
       <img className="original" src={src} alt={title} />
       <p>{caption}</p>
 
-      {id < 5 && <a href={"#scene" + id}>Рельеф снимка ↗</a>}
       {id === 6 && [0, 1, 2].map((i) => <PhotoLink key={i} index={i} />)}
       {[3, 4, 7].includes(id) && (
         <a href={"#point" + { 3: 30, 4: 31, 7: 28 }[id]}>
           Открыть карточку места ↗
         </a>
       )}
-      <h3>Спросить о фотографии</h3>
-      <Assistant photoId={id} />
+      <div className="photo-guide">
+        <h3>Спросить о фотографии</h3>
+        <Assistant photoId={id} />
+      </div>
     </>
   );
 }
@@ -532,41 +590,50 @@ function DocumentCard({ id }) {
   );
 }
 function History() {
+  const [index, pick] = useState(0);
+  const chapter = chapters[index];
+  const year = 1925 + index;
   return (
     <>
-      <small>1925 — 1933</small>
       <h2>Хронология</h2>
       <div className="watchTools">
-        <a href="#watch">Смотреть с голосом гида</a>
+        <a href="#watch">▶ Смотреть с начала</a>
         <a href="/Asharshylyk.mp4" download>
-          Скачать MP4 · 1:23
+          Скачать MP4 · 1:23 ↓
         </a>
       </div>
-      <div className="chaptersList">
-        {chapters.map((c, i) => (
-          <article key={i} style={{ "--order": i }}>
-            <a href={"#year" + (1925 + i)}>
-              {1925 + i} · {c.title} ↗
-            </a>
-            <p>{c.body}</p>
+      <div className="chronicle">
+        <div className="year-list" role="group" aria-label="Выбор года">
+          {chapters.map((c, i) => (
+            <button key={i} onClick={() => pick(i)} aria-pressed={index === i}>
+              <b>{1925 + i}</b>
+              <span>{c.title}</span>
+            </button>
+          ))}
+        </div>
+        <div className="year-page" key={year}>
+          <div className="year-cover">
+            <b>{year}</b>
+          </div>
+          <small>{chapter.city}</small>
+          <h3>{chapter.title}</h3>
+          <p>{chapter.body}</p>
+          <div className="watchTools">
+            <a href={"#watch" + year}>▶ Смотреть с {year} года</a>
+            <a href={"#year" + year}>На карте ↗</a>
+          </div>
+        </div>
+      </div>
+      <details>
+        <summary>Хронология на русском и казахском</summary>
+        {archive.tables[0].slice(1).map(([period, kk], i) => (
+          <article key={i}>
+            <a href={"#year" + period.slice(0, 4)}>{period} ↗</a>
+            <p>{events[i]}</p>
+            <p lang="kk">{kk}</p>
           </article>
         ))}
-      </div>
-      <h3>Хронология рабочего документа</h3>
-      {archive.tables[0].slice(1).map(([period, kk], i) => (
-        <article key={i}>
-          <a href={"#year" + period.slice(0, 4)}>{period}　↗</a>
-          <p>{events[i]}</p>
-          <details>
-            <summary>Қазақша</summary>
-            {kk}
-          </details>
-        </article>
-      ))}
-      <p>
-        Материалы карты, раздел 2. Нажмите на период, чтобы увидеть события
-        первого года.
-      </p>
+      </details>
     </>
   );
 }
@@ -586,10 +653,10 @@ function About() {
       </p>
       <h3>Как читать карту</h3>
       <p>
-        Метки показывают примерные места событий. Государственные границы
-        скрыты. До 17 декабря 1930 года существовали округа. После их
-        упразднения районы подчинялись республиканским властям напрямую. В 1932
-        году было сформировано шесть областей.
+        Метки показывают примерные места событий. Пунктир показывает современные
+        границы стран для ориентира. До 17 декабря 1930 года существовали
+        округа. После их упразднения районы подчинялись республиканским властям
+        напрямую. В 1932 году было сформировано шесть областей.
       </p>
       <p>
         Линии переселения идут от условного центра. Они не восстанавливают пути
@@ -611,10 +678,10 @@ function About() {
         В статье описаны отбор фотографий, анализ источников и создание
         трёхмерных сцен. Для отдельных фигур и предметов мы вручную выделили
         силуэт и получили объёмную модель с помощью Tencent Hunyuan3D 2 mini.
-        Детали за пределами видимой стороны предположительны. Для рельефов пяти
-        полных кадров применена Depth Anything 3 Base. Гид использует локальный
-        Qwen3-4B и поиск E5 по фрагментам документов. Историк, архивист и
-        демограф — три режима одной модели.
+        Детали за пределами видимой стороны предположительны. Текстуры взяты из
+        самих фотографий. Гид использует локальный Qwen3-4B и поиск E5 по
+        фрагментам документов. Историк, архивист и демограф — три режима одной
+        модели.
       </p>
       <p>
         Во время показа Qwen составляет рассказ из проверенных фраз каждой
@@ -761,7 +828,15 @@ export function Sheet({ page, point, close, share }) {
   return (
     <dialog
       id="sheet"
-      className={point >= 0 ? "info" : exhibit ? "showcase" : ""}
+      className={
+        point >= 0
+          ? "info"
+          : exhibit
+            ? "showcase"
+            : ["time", "models", "archive"].includes(page)
+              ? "library"
+              : ""
+      }
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
@@ -789,12 +864,12 @@ export function Sheet({ page, point, close, share }) {
         <DocumentCard id={+page.slice(3)} />
       ) : page === "migration" ? (
         <Destinations />
-      ) : page === "archive" ? (
-        <Gallery />
+      ) : page === "archive" || page === "models" ? (
+        <Gallery key={page} models={page === "models"} />
       ) : page === "time" ? (
         <History />
       ) : exhibit ? (
-        <Exhibit id={photo} auto={page.startsWith("model")} />
+        <Exhibit key={page} id={photo} fromModels={page.startsWith("model")} />
       ) : /^scene[0-4]$/.test(page) ? (
         <Scene id={photo} />
       ) : photos[photo] && /^(photo\d+|60|65)$/.test(page) ? (

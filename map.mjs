@@ -35,10 +35,23 @@ export const landscapes = [
   span,
 }));
 const points = places.map((p) => world(p.pos));
+// Local reports have different units and coverage. Never infer deaths by
+// subtracting population counts or add an undated record to a single year.
+const figures = {
+  0: "30 000 умерших",
+  1: "Жителей 50 400 → 15 900",
+  2: "≈ 1 500 умерших",
+  3: "Население −48%",
+  4: "Население −45%",
+  5: "Убыль до 50%",
+  6: "111 учтённых смертей",
+  7: "До 1 000 хозяйств у границы",
+};
 // Group regional entries with their neighbours. This order is for the tour,
 // not a chronology of departures. All routes fit the 11-second 1930 chapter.
 export const routeOrder = [9, 13, 10, 11, 12, 16, 14, 15, 17];
-const flowDuration = 820;
+const flowDuration = 960;
+const flowDelay = (id) => 1000 + routeOrder.indexOf(id) * 1020;
 const labels = [
   [63, 56.3, "РОССИЯ"],
   [66, 46.6, "ҚАЗАҚСТАН"],
@@ -126,8 +139,6 @@ export function mountMap(root, onRoute) {
     pauseStart = null,
     featured = -1,
     flowRunning = false;
-  const flowDelay = (id) =>
-    610 + routeOrder.indexOf(id) * (opts.year ? 1060 : 1480);
   const flowTime = () =>
     ((pauseStart ?? performance.now()) - flowStart) * opts.speed;
   function featureRoute(id) {
@@ -165,7 +176,9 @@ export function mountMap(root, onRoute) {
       const [a, b] = world([62, 47.2]);
       if (w <= 950) {
         const wide = w >= 580 && h <= 600;
-        const left = wide ? 319 : 0;
+        const left = wide
+          ? (root.querySelector(".story")?.offsetWidth || 300) + 18
+          : 0;
         const right = wide ? w - 130 : w;
         const top = wide ? 52 : 117;
         const bottom = wide ? h - 170 : h - 350;
@@ -182,6 +195,22 @@ export function mountMap(root, onRoute) {
         );
         return border(
           { d, x: (right + left) / 2 - a * d, y: centerY - b * d },
+          w,
+          h,
+        );
+      }
+      if (opts.playing && opts.active.includes(1)) {
+        // Keep the western end below the chapter and the eastern end
+        // clear of the guide. The arc to Ukraine crests above its endpoint.
+        const right =
+          w - (root.querySelector("#guide .portrait")?.offsetWidth || 200) - 70;
+        const d = Math.min((right - 94) / 51, (h - 200) / 25);
+        return border(
+          {
+            d,
+            x: (94 + right) / 2 - world([61.5, 48])[0] * d,
+            y: h * 0.49 - origin[1] * d,
+          },
           w,
           h,
         );
@@ -445,6 +474,7 @@ export function mountMap(root, onRoute) {
     function rank(id) {
       if (id === selected) return 100;
       if (id === primary) return 50;
+      if (id === 2 || id === 6 || id === 0) return 35;
       if (opts.year === 1930 && places[id].k === 1) return 30;
       if ([30, 31, 2, 28, 29].includes(id)) return 20;
       return places[id].k === 1 ? 10 : 0;
@@ -477,14 +507,22 @@ export function mountMap(root, onRoute) {
     for (const { el, id, x, y } of byPriority) {
       const label = el.lastElementChild;
       const important = id === primary && id !== selected;
-      const width =
+      const metric = label.querySelector("em");
+      const hasMetric =
+        metric && id !== selected && (!mobile || important || v.d > 16);
+      const plainWidth =
         label.dataset.width *
           (important ? (mobile ? 1.1 : 1.38) : mobile ? 0.79 : 1) +
         (id === selected ? 20 : 0);
-      const height = important ? 24 : id === selected ? 28 : mobile ? 14 : 18;
+      let width = hasMetric
+        ? Math.max(plainWidth, +metric.dataset.width)
+        : plainWidth;
+      let height = important ? 24 : id === selected ? 28 : mobile ? 14 : 18;
+      if (hasMetric) height += 23;
+      const offset = height / 2 + 11;
       const candidates = [
-        [x, y + 20],
-        [x, y - 20],
+        [x, y + offset],
+        [x, y - offset],
         [x + width / 2 + 13, y],
         [x - width / 2 - 13, y],
       ];
@@ -498,11 +536,22 @@ export function mountMap(root, onRoute) {
       }
       const free = ([u, k]) =>
         fits([u - width / 2, k - height / 2, u + width / 2, k + height / 2]);
-      const choice = important
-        ? ([[x, y + 28], [x, y - 28], ...candidates].find(free) ?? [x, y + 28])
+      let choice = important
+        ? (candidates.find(free) ?? [x, y + offset])
         : id === selected
           ? [x, y - 32]
           : candidates.find(free);
+      if (metric) {
+        metric.hidden = !hasMetric || !choice;
+        if (hasMetric && !choice) {
+          width = plainWidth;
+          height -= 23;
+          choice = [
+            [x, y + 20],
+            [x, y - 20],
+          ].find(free);
+        }
+      }
       label.hidden = !choice && id !== selected;
       if (choice) {
         const [u, k] = choice;
@@ -549,11 +598,11 @@ export function mountMap(root, onRoute) {
   function paintFlows() {
     const [x, y] = coordinates(origin);
     const elapsed = flowTime();
-    for (const { id, g, grad, arrow, ripple, pin } of flows) {
+    for (const { id, g, grad, arrow, ripple, pin, lines } of flows) {
       const [a, b] = coordinates(points[id]);
       const dx = a - x,
         dy = b - y;
-      const bend = id === 16 ? -1 : id === 14 ? 0.7 : dx < 0 ? 1 : -1;
+      const bend = id === 16 ? -0.43 : id === 14 ? 0.7 : dx < 0 ? 1 : -1;
       const cx = (a + x) / 2 + dy * 0.22 * bend,
         cy = (y + b) / 2 - dx * 0.22 * bend;
       const angle = Math.atan2(b - cy, a - cx);
@@ -563,9 +612,16 @@ export function mountMap(root, onRoute) {
         ? clamp((elapsed - flowDelay(id)) / flowDuration, 0, 1)
         : 1;
       const active = flowRunning && featured === id;
+      const age = elapsed - flowDelay(id);
+      const settled = clamp((age - flowDuration) / 350, 0, 1);
+      const finish = clamp(
+        (elapsed - flowDelay(routeOrder.at(-1)) - flowDuration) / 440,
+        0,
+        1,
+      );
       g.style.opacity =
-        (t ? Math.min(1, t * 10) : 0) *
-        (flowRunning && !active ? 0.62 : 1) *
+        Math.min(1, t * 6) *
+        (flowRunning ? 1 - 0.32 * settled * (1 - finish) : 1) *
         (selected >= 0 && id !== selected
           ? 0.33
           : opts.year === 1931
@@ -578,8 +634,7 @@ export function mountMap(root, onRoute) {
         py = l + (cy + (endY - cy) * f - l) * f;
       const heading = Math.atan2(py - l, px - u);
       const path = "M" + x + " " + y + " Q" + u + " " + l + " " + px + " " + py;
-      for (const line of g.querySelectorAll("path"))
-        line.setAttribute("d", path);
+      for (const line of lines) line.setAttribute("d", path);
       Object.entries({ x1: x, y1: y, x2: a, y2: b }).forEach(([k, val]) =>
         grad.setAttribute(k, val),
       );
@@ -603,8 +658,8 @@ export function mountMap(root, onRoute) {
         ripple.style.opacity = (1 - progress) * 0.95;
       } else ripple.style.opacity = 0;
       pin.classList.toggle("arriving", active);
-      pin.style.opacity = flowRunning ? clamp((t - 0.55) / 0.45, 0, 1) : "";
-      pin.style.visibility = t > 0.55 ? "" : "hidden";
+      pin.style.opacity = flowRunning ? clamp((t - 0.7) / 0.3, 0, 1) : "";
+      pin.style.visibility = t > 0.7 ? "" : "hidden";
     }
   }
   const captions = labels.map((s) => {
@@ -621,7 +676,13 @@ export function mountMap(root, onRoute) {
     const label = el.lastElementChild;
     measure.font =
       (places[id].k === 1 ? "600 12px " : "700 15px ") + fontFamily;
-    label.dataset.width = measure.measureText(label.textContent).width + 6;
+    label.dataset.width =
+      measure.measureText(label.firstChild.textContent).width + 6;
+    const metric = label.querySelector("em");
+    if (metric) {
+      measure.font = "700 12px " + fontFamily;
+      metric.dataset.width = measure.measureText(metric.textContent).width + 20;
+    }
   }
   // Recompute label bounds once after loading the local Cyrillic face.
   let disposed = false;
@@ -659,6 +720,14 @@ export function mountMap(root, onRoute) {
       const name =
         p.label + (p.k === 1 && w >= 700 ? " · " + fmt(p.count) : "");
       el.innerHTML = "<i></i><b></b><span>" + name + "</span>";
+      if (figures[id]) {
+        const metric = document.createElement("em");
+        metric.textContent = figures[id];
+        metric.className = [0, 2, 6].includes(id) ? "deaths" : "population";
+        el.lastElementChild.append(metric);
+        el.title = p.summary;
+        el.setAttribute("aria-label", location + " · " + p.summary);
+      }
       measurePin(el, id);
       pins.append(el);
       return { el, id };
@@ -673,23 +742,36 @@ export function mountMap(root, onRoute) {
       const [x, y] = points[id];
       const theme = places[id].k;
       const delay =
-        theme === 1 && (!opts.year || opts.year === 1930) && selected < 0
+        theme === 1 && opts.year === 1930 && selected < 0
           ? flowDelay(id) + flowDuration * 0.64
           : 0;
       groups[theme].push({ id, x, y, delay });
     }
     heatmap.update(groups, opts.speed, reduced());
-    const migrations = next.filter((id) => places[id].k === 1);
+    // The overview keeps clickable destination pins. Only the historical
+    // chapter runs the tour. A detail view can show its own direction.
+    const migrations = next.filter(
+      (id) => places[id].k === 1 && (opts.year || id === selected),
+    );
+    if (!opts.year) {
+      for (const { id, el } of activePins) {
+        if (places[id].k !== 1) continue;
+        el.style.visibility = el.style.opacity = "";
+        el.classList.remove("arriving");
+      }
+    }
     if (flows.map((f) => f.id).join(",") !== migrations.join(",")) {
       paths.innerHTML = migrations
         .map((id) => {
-          const width = 1.5 + Math.sqrt(places[id].count) / 24;
+          const width = 2.5 + Math.sqrt(places[id].count) / 28;
           return (
             '<defs><linearGradient id="line' +
             id +
-            '" gradientUnits="userSpaceOnUse"><stop stop-color="#3d526b" stop-opacity=".42"/><stop offset=".52" stop-color="#376e88"/><stop offset="1" stop-color="#337f83"/></linearGradient></defs><g id="flow' +
+            '" gradientUnits="userSpaceOnUse"><stop stop-color="#30586a" stop-opacity=".8"/><stop offset=".52" stop-color="#12627b"/><stop offset="1" stop-color="#096965"/></linearGradient></defs><g id="flow' +
             id +
-            '" fill="none" stroke-linecap="round"><path stroke="url(#line' +
+            '" fill="none" stroke-linecap="round"><path stroke="#fff8df" stroke-opacity=".78" stroke-width="' +
+            (width + 2.5) +
+            '"/><path stroke="url(#line' +
             id +
             ')" stroke-width="' +
             width +
@@ -697,7 +779,7 @@ export function mountMap(root, onRoute) {
             width * 0.44 +
             '" style="animation-delay:-' +
             (id % 5) * 0.4 +
-            's"/><circle fill="#89c5bf" fill-opacity=".48" r="0"/><polygon points="2,0 -8,-5 -6,0 -8,5" fill="#306c74"/></g>'
+            's"/><circle fill="#409e94" fill-opacity=".6" r="0"/><polygon points="4,0 -9,-6 -7,0 -9,6" fill="#104f58" stroke="#fff6df" stroke-linejoin="round"/></g>'
           );
         })
         .join("");
@@ -705,6 +787,7 @@ export function mountMap(root, onRoute) {
         id,
         pin: activePins.find((p) => p.id === id).el,
         g: paths.querySelector("#flow" + id),
+        lines: paths.querySelectorAll("#flow" + id + " path"),
         grad: paths.querySelector("#line" + id),
         ripple: paths.querySelector("#flow" + id + " circle"),
         arrow: paths.querySelector("#flow" + id + " polygon"),
@@ -740,7 +823,7 @@ export function mountMap(root, onRoute) {
     flowStart = performance.now();
     flowRunning = !!(
       flows.length &&
-      (!opts.year || opts.year === 1930) &&
+      opts.year === 1930 &&
       selected < 0 &&
       !reduced()
     );

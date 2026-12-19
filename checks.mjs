@@ -122,7 +122,8 @@ try {
     assert.match(await page.textContent(".map-scale span"), /^\d+ км$/);
     await shot("map");
     assert.equal(await count(), 22);
-    assert.equal(await page.locator(".flows g").count(), 9);
+    assert.equal(await page.locator(".flows g").count(), 0);
+    assert.equal(await page.locator(".route-note").count(), 0);
     assert(!/umap/i.test(await page.innerText("body")));
     const start = await zoom();
     const waitHome = () =>
@@ -235,7 +236,8 @@ try {
     assert.equal(await page.locator("#sheet.info img").count(), 0);
     assert.equal(await page.locator(".prints .paper").count(), 2);
     await click(".print[data-photo='2'] .paper");
-    await page.waitForSelector("#sheet .original");
+    await page.waitForSelector('#sheet .lightbox img[src="/photo2.png"]');
+    assert.equal(await page.locator('#sheet a[href^="#scene"]').count(),0);
     assert.equal(await page.innerText("#sheet h2"), "Голод в степи");
     await click("#sheet .close");
     await page.waitForSelector("#sheet.info[open]");

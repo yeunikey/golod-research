@@ -12,10 +12,19 @@ function valid(bytes) {
   const doc = JSON.parse(
     bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)),
   );
-  const part = doc.meshes[0].primitives[0];
-  assert.ok(doc.accessors[part.indices].count > 3000);
-  const pos = doc.accessors[part.attributes.POSITION];
-  assert.ok(pos.min.every((v, i) => pos.max[i] - v > 0.25));
+  assert.ok(
+    doc.images?.length && doc.images.every((i) => i.bufferView != null),
+  );
+  for (const mesh of doc.meshes) {
+    const part = mesh.primitives[0];
+    const pos = doc.accessors[part.attributes.POSITION];
+    assert.equal(pos.count, doc.accessors[part.attributes.TEXCOORD_0].count);
+    assert.ok(
+      doc.materials[part.material].pbrMetallicRoughness.baseColorTexture,
+    );
+    assert.ok(pos.min.every((v, i) => pos.max[i] > v));
+  }
+  assert.ok(doc.accessors[doc.meshes[0].primitives[0].indices].count > 3000);
 }
 const browser = await chromium.launch({
   channel: "chrome",

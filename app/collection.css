@@ -59,15 +59,19 @@
   height: 100%;
   object-fit: contain;
   transition:
-    opacity 0.55s,
-    transform 0.75s cubic-bezier(0.2, 0.75, 0.25, 1);
+    opacity 1.1s ease,
+    transform 1.55s cubic-bezier(0.22, 0.65, 0.27, 1);
 }
 .lightbox canvas {
   opacity: 0;
-  transform: scale(0.9);
+  transform: var(--subject, scale(0.85));
+  transition: none;
   pointer-events: none;
 }
 .lightbox.solid canvas {
+  transition:
+    opacity 0.9s ease,
+    transform 1.6s cubic-bezier(0.3, 0, 0.24, 1);
   opacity: 1;
   transform: none;
   cursor: grab;
@@ -78,7 +82,7 @@
 }
 .lightbox.solid img {
   opacity: 0;
-  transform: scale(1.09);
+  transform: scale(1.015);
   pointer-events: none;
 }
 .reset-view {
@@ -98,7 +102,7 @@
   height: 4px;
   background: #ac7748;
   transform-origin: left;
-  animation: read-photo 1.65s linear;
+  animation: read-photo 2.65s linear;
 }
 @keyframes read-photo {
   from {
@@ -276,7 +280,7 @@
   flex-direction: column;
   overflow: hidden;
   width: min(410px, 94vw);
-  height: min(540px, 82dvh);
+  height: min(496px, 82dvh);
   background: #faf7ef;
   border-radius: 24px;
   padding: 22px;
@@ -306,22 +310,58 @@
   min-width: 0;
 }
 .assistant .roles {
-  margin: 12px 0 6px;
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 2px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 0 14px;
+  padding: 4px;
+  border-radius: 18px;
+  gap: 0;
+  background: #eae6dc;
+  width: 100%;
+}
+.roles:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  background: #204b42;
+  border-radius: 15px;
+  transform: translateX(calc(var(--pick) * 100%));
+  box-shadow: 0 3px 8px #132d241f;
+  transition: transform 0.32s var(--settle);
 }
 .assistant .roles button {
-  flex: 1;
-  border-radius: 12px;
-  padding: 8px 1px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5px;
+  background: transparent;
+  padding: 9px 0;
   font-size: 13px;
-  font-weight: 650;
-  color: #5b574e;
+  font-weight: 700;
+  color: #514e45;
+}
+.roles button svg {
+  stroke-width: 1.55;
 }
 .assistant .roles button[aria-pressed="true"] {
-  background: #e4eae0;
-  color: #1c4c3f;
+  color: #fffdf7;
+  background: transparent;
+}
+.roles button[aria-pressed="true"] svg {
+  color: #f9db9f;
+}
+.thread-tools button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.thread-tools button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 .thread-tools {
   display: flex;
@@ -341,7 +381,7 @@
 }
 .thread-list {
   position: absolute;
-  top: 74px;
+  top: 106px;
   left: 0;
   right: 0;
   max-height: 60%;
@@ -488,7 +528,18 @@
     display: none;
   }
   .assistant .roles {
-    margin-top: 5px;
+    margin: 4px 0 8px;
+  }
+  .assistant .roles button {
+    padding-block: 6px;
+    gap: 3px;
+  }
+  .assistant .roles svg {
+    width: 16px;
+    height: 16px;
+  }
+  .thread-list {
+    top: 80px;
   }
   .record-conversation .assistant .prompts {
     max-height: 120px;

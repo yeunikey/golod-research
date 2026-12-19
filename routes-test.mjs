@@ -26,16 +26,30 @@ try {
       .locator(selector)
       .first()
       .evaluate((el) => el.click());
-  await click('[data-y="1930"]');
-  await p.waitForSelector(".chapter .route-note", { state: "attached" });
+  assert.equal(await p.locator(".flows g, .route-note").count(), 0);
+  await click('[data-y="1929"]');
+  await p.waitForSelector(".chapter", { state: "attached" });
   await click(".play");
   await p.waitForSelector("main.playing");
-  await p.clock.runFor(900);
+  await p.clock.runFor(8950);
+  assert.equal(await p.locator(".flows g").count(), 0);
+  await p.clock.runFor(50);
+  await p.waitForSelector(".chapter .route-note", { state: "attached" });
   const lengths = () =>
     p
       .locator(".flows g path:first-child")
       .evaluateAll((nodes) => nodes.map((n) => n.getTotalLength()));
   const ids = new Set();
+  await p.clock.runFor(700);
+  assert((await lengths()).every((l) => l < 0.01));
+  assert(
+    await p
+      .locator(".flows g")
+      .evaluateAll((nodes) =>
+        nodes.every((node) => node.style.opacity === "0"),
+      ),
+  );
+  await p.clock.runFor(600);
   for (let i = 0; i < 9; i++) {
     const current = await p.locator(".pin.arriving").getAttribute("href");
     const id = Number(current.slice(6));
@@ -61,7 +75,7 @@ try {
       await click(".play");
       await p.waitForSelector("main.playing");
     }
-    if (i < 8) await p.clock.runFor(860);
+    if (i < 8) await p.clock.runFor(820);
   }
   await p.clock.runFor(720);
   assert.equal((await lengths()).filter((n) => n > 1).length, 9);
@@ -71,7 +85,7 @@ try {
   await click(".play");
   await p.waitForSelector(".replay-routes", { state: "attached" });
   await click(".replay-routes");
-  await p.clock.runFor(950);
+  await p.clock.runFor(1300);
   assert.equal((await lengths()).filter((n) => n > 1).length, 1);
   await click(".speed");
   await p.clock.runFor(840);

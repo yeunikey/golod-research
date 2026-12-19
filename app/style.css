@@ -254,9 +254,6 @@ main {
 .labels .dunes {
   color: #7e4216;
 }
-.flows g {
-  transition: opacity 0.28s ease-out;
-}
 .current {
   stroke-dasharray: 2 24;
   opacity: 0.95;

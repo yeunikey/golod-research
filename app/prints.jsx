@@ -86,15 +86,15 @@ export function ArchivePrints({ year, point, remember }) {
               <span className="print-title">{title}</span>
               <small>{subtitle}</small>
             </a>
-            {!guarded && (sculptures[id] || id < 5) && (
+            {!guarded && sculptures[id] && (
               <a
                 className="print-model"
-                href={(sculptures[id] ? "#model" : "#scene") + id}
+                href={"#model" + id}
                 onClick={remember}
                 aria-label={"Открыть в 3D · " + name}
               >
                 <Icon name="cube" size={13} />
-                {sculptures[id] ? "3D" : "Рельеф"}
+                3D
               </a>
             )}
           </div>

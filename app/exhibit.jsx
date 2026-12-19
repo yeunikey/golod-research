@@ -65,9 +65,7 @@ function Studio({ url, src, title, auto, record }) {
   useEffect(() => {
     const controller = new AbortController();
     import("../sculpture.mjs")
-      .then((m) =>
-        m.sculpture(canvas.current, url, controller.signal, record?.view),
-      )
+      .then((m) => m.sculpture(canvas.current, url, controller.signal))
       .then((handle) => {
         if (controller.signal.aborted) return handle.dispose();
         viewer.current = handle;
@@ -83,17 +81,48 @@ function Studio({ url, src, title, auto, record }) {
   }, [url]);
   useEffect(() => {
     if (!sequence || !ready || !size) return;
-    const id = setTimeout(() => {
-      display(true);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       play(false);
-    }, 1650);
+      return;
+    }
+    const id = setTimeout(() => {
+      view(true);
+    }, 2650);
     return () => clearTimeout(id);
   }, [ready, sequence, size]);
   function view(on) {
+    if (on && viewer.current) {
+      const box = viewBox.current;
+      const points = [record, ...(record?.parts || [])].flatMap(
+        (item) => item?.polygon || [],
+      );
+      if (points.length) {
+        const xs = points.filter((_, i) => i % 2 === 0),
+          ys = points.filter((_, i) => i % 2 === 1);
+        const scale = Math.min(
+          box.clientWidth / width,
+          box.clientHeight / height,
+        );
+        const x = ((Math.min(...xs) + Math.max(...xs) - width) * scale) / 2;
+        const y = ((Math.min(...ys) + Math.max(...ys) - height) * scale) / 2;
+        const zoom =
+          1.2 *
+          scale *
+          Math.max(
+            (Math.max(...xs) - Math.min(...xs)) / box.clientWidth,
+            (Math.max(...ys) - Math.min(...ys)) / box.clientHeight,
+          );
+        box.style.setProperty(
+          "--subject",
+          "translate(" + x + "px," + y + "px) scale(" + zoom + ")",
+        );
+        // Commit the source pose before the transition to the gallery pose.
+        canvas.current.getBoundingClientRect();
+      }
+      viewer.current.reveal();
+    }
     display(on);
     mark(false);
-    if (on && viewBox.current?.getBoundingClientRect().top < 0)
-      viewBox.current.scrollIntoView({ block: "center" });
     play(false);
   }
   return (
@@ -110,35 +139,28 @@ function Studio({ url, src, title, auto, record }) {
         />
         {size && !show && record && (
           <>
-            {(locate || sequence) && (
+            {locate && (
               <svg
                 className="subject-location"
                 aria-hidden="true"
                 viewBox={`0 0 ${width} ${height}`}
               >
                 <path
-                  d={`M0 0H${width}V${height}H0Z M${record.polygon.join(" ")}Z`}
+                  d={`M0 0H${width}V${height}H0Z ${[record, ...(record.parts || [])].map((r) => "M" + r.polygon.join(" ") + "Z").join(" ")}`}
                   fillRule="evenodd"
                   fill="#211c1290"
-                />
-                <polygon
-                  points={record.polygon.join(" ")}
-                  vectorEffect="non-scaling-stroke"
-                  strokeWidth="1.5"
-                  stroke="#ffe1a2"
-                  fill="none"
                 />
               </svg>
             )}
             <button
               className="reset-view"
-              aria-pressed={locate || sequence}
+              aria-pressed={locate}
               onClick={() => {
-                mark(!locate && !sequence);
+                mark(!locate);
                 play(false);
               }}
             >
-              {locate || sequence ? "Весь снимок" : "Показать фрагмент"}
+              {locate ? "Весь снимок" : "Показать фрагмент"}
             </button>
           </>
         )}
@@ -184,7 +206,7 @@ function Studio({ url, src, title, auto, record }) {
             }}
           >
             <i style={{ background: clay ? "#aa6a41" : "#dfc7a7" }} />
-            {clay ? "Бронза" : "Глина"}
+            {clay ? "Текстура" : "Глина"}
           </button>
         )}
       </div>
@@ -302,7 +324,7 @@ function Trace({ preview, points, change, busy }) {
     </>
   );
 }
-export function Exhibit({ id, auto }) {
+export function Exhibit({ id, fromModels }) {
   const [title, src, caption] = photos[id];
   const record = sculptures[id];
   const [local, setLocal] = useState(false);
@@ -377,14 +399,18 @@ export function Exhibit({ id, auto }) {
   const mesh = file ? url : "/exhibits/" + id + ".glb";
   return (
     <>
-      <a href="#archive">← Фотоархив</a>
+      {fromModels ? (
+        <a href="#models">← 3D-сцены</a>
+      ) : (
+        <a href="#archive">← Фотоархив</a>
+      )}
       <div className="exhibit">
         <div className="artifact">
           {mesh ? (
             <Studio
               key={mesh}
               record={file ? null : record}
-              auto={file ? true : auto}
+              auto
               url={mesh}
               src={file ? preview : src}
               title={file ? "Ваш снимок" : title}
@@ -400,21 +426,29 @@ export function Exhibit({ id, auto }) {
             <>
               <p>{caption}</p>
 
-              {sources[id] && (
+              {sources[id] && id <= 15 && (
                 <small>Контекст эпохи. Снимок не документирует голод.</small>
               )}
+              {id === 18 && <a href="#point30">Семей на карте →</a>}
               {id === 4 && (
                 <>
                   <a href="#point31">Павлодар на карте →</a>
                 </>
               )}
               <h3>{record.title}</h3>
+              {record.parts?.length > 0 && (
+                <small>{record.parts.map((r) => r.title).join(" · ")}</small>
+              )}
+              {[8, 10].includes(id) && (
+                <small>Форма пиал уточнена по округлому профилю.</small>
+              )}
             </>
           )}
           {(!file || url) && (
             <p>
-              По одному снимку ИИ восстановил предполагаемую форму объекта.
-              Скрытые стороны и детали условны.{" "}
+              {file
+                ? "Форма рассчитана по одному снимку."
+                : "Фактура проецируется со снимка. Расположение в глубину и невидимые стороны условны."}{" "}
               {!file && id === 11 && "Край кадра обрезает ноги лошади."}
             </p>
           )}
@@ -427,7 +461,7 @@ export function Exhibit({ id, auto }) {
               Скачать 3D · GLB ↓
             </a>
           )}
-          {!file && id < 5 && <a href={"#scene" + id}>Рельеф всего кадра →</a>}
+
           <small>
             Атлас «Ашаршылық» · Hunyuan3D 2 mini. Tencent не участвует в проекте
             и не спонсирует его.
@@ -490,12 +524,12 @@ export function Exhibit({ id, auto }) {
             </a>
           ))}
       </div>
-      <a href="#scene0">Рельефы пяти фотографий →</a>
+
       {!file && (
-        <>
+        <div className="photo-guide">
           <h3>Спросить о фотографии</h3>
           <Assistant photoId={id} />
-        </>
+        </div>
       )}
     </>
   );

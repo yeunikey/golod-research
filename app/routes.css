@@ -58,15 +58,37 @@
 .chapter .route-note + .chapterTools {
   margin-top: 12px;
 }
-main > .route-note {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  bottom: 109px;
-  transform: translateX(-50%);
-  width: 316px;
-  background: #fffdf7f7;
-  box-shadow: var(--shadow);
+.route-scene .chapter > p {
+  display: none;
+}
+.route-scene #guide {
+  justify-items: end;
+}
+@media (min-width: 951px) {
+  .route-scene .story {
+    width: 320px;
+  }
+  .route-scene .chapter {
+    padding: 14px 16px;
+  }
+  .route-scene .chapter h3 {
+    margin: 8px 0 0;
+    font-size: 20px;
+  }
+  .route-scene .route-note {
+    margin-top: 10px;
+    background: #194449;
+    color: #fffdf7;
+  }
+  .route-scene .route-title small,
+  .route-scene .route-note b {
+    color: #d5e6df;
+    font-size: 12px;
+  }
+  .route-scene .route-title strong {
+    font-size: 17px;
+    color: #fffdf7;
+  }
 }
 .pin.type1.arriving span {
   color: #fff;
@@ -119,15 +141,6 @@ main > .route-note {
   grid-row: span 2;
 }
 @media (max-width: 950px) {
-  main > .route-note {
-    bottom: 93px;
-    left: 12px;
-    transform: none;
-    width: min(310px, 100vw - var(--guide-width) - 32px);
-  }
-  main.layers-open > .route-note {
-    display: none;
-  }
   .chapter .route-note {
     margin-top: 5px;
     height: 51px;
@@ -153,9 +166,6 @@ main > .route-note {
   .route-index {
     grid-template-columns: 1fr;
   }
-  main > .route-note b {
-    display: none;
-  }
 }
 @media (max-height: 600px) and (min-width: 580px) {
   .playing.dated:has(.route-note) #guide {
@@ -166,11 +176,6 @@ main > .route-note {
   }
   .chapter:has(.route-note) p {
     display: none;
-  }
-  main > .route-note {
-    bottom: 88px;
-    height: 51px;
-    width: 258px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

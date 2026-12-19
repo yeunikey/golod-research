@@ -21,8 +21,7 @@ const pages = [
   ["", "Карта"],
   ["time", "Хронология"],
   ["archive", "Фотоархив"],
-  ["model4", "3D-сцены"],
-  ["about", "О проекте"],
+  ["models", "3D-сцены"],
 ];
 const years = Array.from({ length: 9 }, (_, i) => 1925 + i);
 const yearFromHash = (key) =>
@@ -325,8 +324,13 @@ export default function Atlas() {
       .catch(() => setOrigin(here));
   }, []);
   const land = landscapes.find((item) => item.key === page);
-  const enabled =
-    !explicit && year >= 1929 && year <= 1931 ? [...active, 2] : active;
+  const migration = !land && year === 1930 && active.includes(1) && !page;
+  const focusRoutes = migration && playing;
+  const enabled = focusRoutes
+    ? [1]
+    : !explicit && year >= 1929 && year <= 1931
+      ? [...active, 2]
+      : active;
   useEffect(() => {
     if (!layersOpen) return;
     const dismiss = (event) => {
@@ -394,13 +398,13 @@ export default function Atlas() {
         returnTo.current = new URL(event.oldURL).hash.slice(1);
       if (!/^(photo|scene|model)\d+$/.test(key)) returnTo.current = "";
       setLayersOpen(false);
-      if (key === "watch") {
+      if (/^watch(?:192[5-9]|193[0-3])?$/.test(key)) {
         setActive([0, 1, 3, 4]);
         setExplicit(false);
         setPlaying(true);
         setQuery("");
         setLink("");
-        change(1925, true);
+        change(Number(key.slice(5)) || 1925, true);
         return;
       }
       setPage(y ? "" : key);
@@ -459,9 +463,7 @@ export default function Atlas() {
     pausePlayback();
     setLink(address);
   };
-  const migration =
-    !land && active.includes(1) && (!year || year === 1930 || year === 1931);
-  const routeNote = migration && !page && (!year || year === 1930) && (
+  const routeNote = migration && (
     <RouteNote
       route={route}
       replay={() => camera.current.replay()}
@@ -475,6 +477,7 @@ export default function Atlas() {
       className={
         (layersOpen ? "layers-open " : "") +
         (playing ? "playing " : "") +
+        (focusRoutes ? "route-scene " : "") +
         (point >= 0 ? "place-open " : "") +
         (land ? "land-view" : year ? "dated" : "")
       }
@@ -500,6 +503,7 @@ export default function Atlas() {
       <svg className="flows" aria-hidden="true" />
       {(point >= 0 ||
         (!page &&
+          !focusRoutes &&
           year > 0 &&
           visible(chapters[year - 1925].id, enabled, year))) && (
         <ArchivePrints
@@ -518,7 +522,7 @@ export default function Atlas() {
               page === k ||
               (!k && (point >= 0 || land)) ||
               (k === "archive" && /^(photo|doc|60|65)/.test(page)) ||
-              (k === "model4" && /^(scene|model)/.test(page))
+              (k === "models" && /^(scene|model)/.test(page))
                 ? "active"
                 : ""
             }
@@ -628,7 +632,6 @@ export default function Atlas() {
       {year > 0 && !page && (
         <Chapter {...{ year, count, playing, narrator, change, routeNote }} />
       )}
-      {!year && routeNote}
       {!land && !year && !count && point < 0 && (
         <div className="yearNote">Выберите слои карты</div>
       )}

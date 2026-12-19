@@ -460,7 +460,7 @@ h1,
     animation-delay: 0.5s;
   }
   .record-tabs [aria-pressed="true"],
-  .roles [aria-pressed="true"] {
+  .roles [aria-pressed="true"] svg {
     animation: ink-in 0.27s var(--settle);
   }
   details[open] > :not(summary) {

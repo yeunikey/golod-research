@@ -5,6 +5,11 @@ import places from "../places.json";
 import { Icon } from "./icons";
 
 const roles = ["Историк", "Архивист", "Демограф"];
+const specialties = [
+  ["history", "События и причины"],
+  ["archive", "Документы и фотографии"],
+  ["people", "Население и миграция"],
+];
 const suggestions = [
   ["Почему начался голод?", "Куда бежали люди?", "Что произошло в Семее?"],
   ["Где хранится снимок барака № 6?", "Как создавали 3D-модели?"],
@@ -101,16 +106,34 @@ export function Assistant({
     onBusy(busy || speaking >= 0);
   }, [busy, speaking, onBusy]);
   useEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+    const panel = box.current;
+    if (!panel) return;
+    const last = panel.lastElementChild;
+    panel.scrollTop = last
+      ? panel.scrollTop +
+        last.getBoundingClientRect().top -
+        panel.getBoundingClientRect().top -
+        4
+      : 0;
   }, [log.length, busy]);
   const questions =
     photoId != null
       ? [
-          "Что известно об этом снимке?",
-          sculptures[photoId]
-            ? "Как получена 3D-модель?"
-            : "Указаны ли место и дата съёмки?",
-        ]
+          [
+            "Что известно об этом снимке?",
+            sculptures[photoId]
+              ? "Как получена 3D-модель?"
+              : "Указаны ли место и дата съёмки?",
+          ],
+          [
+            "Что известно о происхождении снимка?",
+            "Где и когда сделана фотография?",
+          ],
+          [
+            "Что можно узнать о людях на этом снимке?",
+            "Можно ли по снимку оценить численность населения?",
+          ],
+        ][role]
       : item
         ? [
             [
@@ -183,37 +206,47 @@ export function Assistant({
   }
   return (
     <div className="assistant">
-      <div className="roles">
+      <div
+        className="roles"
+        style={{ "--pick": role }}
+        role="group"
+        aria-label="Выбор гида"
+      >
         {roles.map((n, i) => (
           <button
             key={n}
+            title={specialties[i][1]}
             aria-pressed={i === role}
             onClick={() => {
+              toggle(false);
               setRole(i);
               setPrompts(true);
             }}
           >
+            <Icon name={specialties[i][0]} size={22} />
             {n}
           </button>
         ))}
       </div>
-      <div className="thread-tools">
-        <button onClick={() => toggle(!menu)} aria-expanded={menu}>
-          Диалоги · {threads.size} {menu ? "⌃" : "⌄"}
-        </button>
-        {!!log.length && (
-          <button
-            disabled={busy}
-            onClick={() => {
-              stop();
-              update(key, null);
-            }}
-          >
-            Очистить
+      {!!threads.size && (
+        <div className="thread-tools">
+          <button onClick={() => toggle(!menu)} aria-expanded={menu}>
+            Диалоги · {threads.size} <Icon name="down" size={14} />
           </button>
-        )}
-      </div>
-      {menu && (
+          {!!log.length && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                stop();
+                update(key, null);
+              }}
+            >
+              Очистить
+            </button>
+          )}
+        </div>
+      )}
+      {!!threads.size && menu && (
         <div className="thread-list">
           {Array.from(threads)
             .reverse()
@@ -235,7 +268,6 @@ export function Assistant({
                 <small>{t.pending || t.log.at(-1)?.q}</small>
               </a>
             ))}
-          {!threads.size && <small>Здесь появятся ваши вопросы.</small>}
         </div>
       )}
       <div
@@ -247,20 +279,25 @@ export function Assistant({
         {log.map((a, i) => (
           <div className="message" key={a.q + i}>
             <b>{a.q}</b>
-            <small>
-              {roles[a.role]} · {a.model || "Гид"}
-            </small>
+            <div className="reply-header">
+              <small>
+                {roles[a.role]} · {a.model?.split(" · ")[0] || "Гид"}
+              </small>
+              {a.answer &&
+                typeof window !== "undefined" &&
+                window.speechSynthesis && (
+                  <button
+                    aria-pressed={speaking === i}
+                    onClick={() => listen(a, i)}
+                  >
+                    <Icon name={speaking === i ? "stop" : "listen"} size={15} />
+                    {speaking === i ? "Остановить" : "Прослушать"}
+                  </button>
+                )}
+            </div>
             <p>
               <Reveal text={a.answer || a.error || "Нет ответа"} />
             </p>
-            {a.answer &&
-              typeof window !== "undefined" &&
-              window.speechSynthesis && (
-                <button onClick={() => listen(a, i)}>
-                  {speaking === i ? "■ Остановить" : "▶ Прослушать"}
-                </button>
-              )}
-
             {a.answer && /миграц|уехал|бежали|пересел/i.test(a.q) && (
               <a href="#migration">Направления переселения ↗</a>
             )}
@@ -364,7 +401,7 @@ export function Guide({ playing, year, captions, onPause, embedded }) {
     [talk, setTalk] = useState(false);
   useEffect(() => {
     if (embedded || playing) setOpen(false);
-  }, [embedded, playing]);
+  }, [embedded, playing, year]);
   useEffect(() => {
     if (!open) setTalk(false);
   }, [open]);
@@ -417,7 +454,7 @@ export function Guide({ playing, year, captions, onPause, embedded }) {
           ×
         </button>
         <h2>Архивный гид</h2>
-        <small>По материалам атласа</small>
+        <small>Выберите, кому задать вопрос</small>
         {open && <Assistant onBusy={setTalk} />}
       </section>
     </>
