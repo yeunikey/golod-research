@@ -1,0 +1,585 @@
+/* Movement belongs to the card contents. The map owns the transforms of
+   the geographic anchors, and the caption track owns individual words. */
+:root {
+  --settle: cubic-bezier(0.2, 0.79, 0.25, 1);
+  --spring: cubic-bezier(0.19, 1.35, 0.48, 1);
+}
+body {
+  font-weight: 475;
+}
+h1,
+.chapter h3,
+.pin.prominent span,
+.record-heading h2 {
+  font-weight: 800;
+}
+.pin span {
+  font-weight: 700;
+}
+.dateline b {
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 0.06em 0.05em 0.1em 0;
+  margin-block: -0.08em;
+}
+.dateline b i {
+  font-style: normal;
+  display: inline-block;
+}
+.rail button {
+  font-weight: 600;
+}
+.rail button.active {
+  font-weight: 800;
+}
+.voice,
+.play,
+.chapterTools button,
+.close {
+  flex-shrink: 0;
+}
+@media (max-width: 950px) {
+  nav a {
+    font-size: clamp(9px, 2.89vw, 14px);
+    padding-inline: clamp(3px, 1.2vw, 11px);
+  }
+  .chapterTools a {
+    font-size: 12px;
+  }
+  .chapterTools a + a {
+    margin-left: 0;
+  }
+  .speech {
+    font-size: clamp(13px, 3.8vw, 15px);
+  }
+}
+@media (max-width: 370px) {
+  .chapterTools {
+    gap: 4px;
+  }
+  .chapterTools a + a svg {
+    display: none;
+  }
+  .chapterTools button {
+    width: 29px;
+    height: 29px;
+  }
+  .dateline {
+    gap: 7px;
+  }
+  .dateline span {
+    font-size: 11px;
+  }
+  .rail button {
+    letter-spacing: -0.4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes surface-in {
+    from {
+      opacity: 0;
+      translate: var(--from-x, 0px) var(--from-y, 14px);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes ink-in {
+    from {
+      opacity: 0;
+      translate: 0 7px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes numeral {
+    from {
+      translate: 0 114%;
+      opacity: 0.25;
+    }
+    to {
+      translate: 0 0;
+      opacity: 1;
+    }
+  }
+  @keyframes grow {
+    from {
+      scale: 0 1;
+    }
+    to {
+      scale: 1 1;
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      scale: 0.68;
+      rotate: -8deg;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+      rotate: 0deg;
+    }
+  }
+  @keyframes locate {
+    from {
+      opacity: 0;
+      box-shadow: 0 0 0 1px var(--c);
+    }
+    36% {
+      opacity: 1;
+      box-shadow: 0 0 0 6px #fff9;
+    }
+    to {
+      box-shadow: 0 0 0 17px #fff0;
+    }
+  }
+  @keyframes photograph {
+    from {
+      opacity: 0.15;
+      filter: sepia(0.8) contrast(0.7) brightness(1.28);
+    }
+    to {
+      opacity: 1;
+      filter: grayscale(1) sepia(0.2) contrast(1.07);
+    }
+  }
+  @keyframes reflex {
+    from {
+      translate: -120% 0;
+    }
+    to {
+      translate: 120% 0;
+    }
+  }
+  @keyframes landscape-in {
+    from {
+      opacity: 0.2;
+      transform: translateX(8%) scale(1.12);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes veil {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes reply {
+    from {
+      opacity: 0;
+      translate: 0 9px;
+      scale: 0.975;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+  @keyframes turn {
+    from {
+      opacity: 0.25;
+      rotate: -55deg;
+      scale: 0.6;
+    }
+    to {
+      opacity: 1;
+      rotate: 0deg;
+      scale: 1;
+    }
+  }
+  @keyframes scan {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 100% 0;
+    }
+  }
+  /* Opening sequence. No animation on the large relief textures. */
+  nav {
+    --from-y: -16px;
+    animation: surface-in 0.46s var(--settle) backwards;
+  }
+  aside {
+    --from-x: -25px;
+    --from-y: 0px;
+    animation: surface-in 0.46s var(--settle) backwards;
+  }
+  #layers label {
+    animation: ink-in 0.36s var(--settle) calc(95ms + 42ms * var(--order))
+      backwards;
+  }
+  #zoom {
+    --from-x: 14px;
+    --from-y: 0px;
+    animation: surface-in 0.4s var(--settle) 0.16s backwards;
+  }
+  #share {
+    animation: veil 0.42s ease-out backwards;
+  }
+  .legend,
+  .yearNote,
+  .results a,
+  .guide-cta {
+    animation: ink-in 0.34s var(--settle) backwards;
+  }
+  #toggle {
+    transition:
+      background-color 0.2s,
+      left 0.4s var(--settle),
+      transform 0.4s var(--settle);
+  }
+  footer {
+    animation: surface-in 0.46s var(--settle) 0.08s backwards;
+  }
+  nav a,
+  .land-rail a,
+  .roles button,
+  .record-tabs button,
+  .map-kind button {
+    transition:
+      color 0.24s,
+      background 0.24s,
+      box-shadow 0.28s,
+      font-weight 0.25s;
+  }
+  nav a {
+    position: relative;
+  }
+  nav a:after {
+    content: "";
+    position: absolute;
+    left: 25%;
+    right: 25%;
+    bottom: 3px;
+    height: 2px;
+    border-radius: 4px;
+    background: #386458;
+    scale: 0 1;
+    transition: scale 0.26s var(--settle);
+  }
+  nav a.active:after,
+  nav a:focus-visible:after {
+    scale: 1;
+  }
+  .search,
+  .assistant form {
+    transition:
+      background-color 0.25s,
+      box-shadow 0.25s,
+      border-color 0.25s;
+  }
+  .search:focus-within,
+  .assistant form:focus-within {
+    box-shadow: 0 0 0 3px #24584823;
+  }
+  .map-kind button[aria-pressed="true"] svg,
+  .voice svg,
+  .play svg {
+    animation: turn 0.38s var(--spring);
+  }
+  #layers label i {
+    transition:
+      scale 0.27s var(--spring),
+      opacity 0.2s,
+      box-shadow 0.3s;
+  }
+  #layers label:has(:not(:checked)[type="checkbox"]) i {
+    opacity: 0.54;
+    scale: 0.77;
+  }
+  #layers input:checked {
+    animation: stamp 0.32s var(--spring);
+  }
+
+  /* The slider follows the pointer directly while dragging. */
+  .rail:not(:has(input:active)) .year-track:after {
+    transition:
+      left 0.56s var(--settle),
+      box-shadow 0.25s;
+  }
+  .rail:not(:has(input:active)) .year-track i {
+    transition: width 0.56s var(--settle);
+  }
+  .rail:has(input:is(:hover, :active)) .year-track:after {
+    box-shadow: 0 0 0 5px #1f646e30;
+  }
+  .rail button {
+    transition:
+      color 0.25s,
+      font-weight 0.3s,
+      translate 0.3s;
+  }
+  .rail button.active {
+    animation: ink-in 0.38s var(--settle);
+  }
+  .pin:not(.chosen) b {
+    animation: locate 0.68s ease-out var(--arrival, 0s) backwards;
+  }
+  .pin.chosen b,
+  .pin.prominent b {
+    animation: locate 0.78s ease-out;
+  }
+  .pin.chosen span {
+    animation: ink-in 0.32s var(--settle);
+  }
+  .pin b {
+    transition:
+      box-shadow 0.24s,
+      width 0.22s,
+      height 0.22s;
+  }
+  .chapter {
+    animation: chapter-in 0.55s var(--settle) 0.12s both;
+  }
+  .chapter:before {
+    animation: landscape-in 1.25s var(--settle) 0.15s backwards;
+  }
+  .dateline b i {
+    animation: numeral 0.56s var(--settle) calc(0.14s + 56ms * var(--digit))
+      backwards;
+  }
+  .dateline > span {
+    animation: ink-in 0.43s var(--settle) 0.34s backwards;
+  }
+  .chapter h3 {
+    animation: ink-in 0.47s var(--settle) 0.38s backwards;
+  }
+  .chapter p {
+    animation: ink-in 0.48s var(--settle) 0.46s backwards;
+  }
+  .chapterTools {
+    animation: ink-in 0.42s var(--settle) 0.5s backwards;
+  }
+  .voice {
+    animation: stamp 0.5s var(--spring) 0.32s backwards;
+  }
+  .paper {
+    position: relative;
+    overflow: hidden;
+  }
+  .paper img {
+    animation: photograph 0.82s ease-out calc(0.43s + 0.18s * var(--order))
+      backwards;
+  }
+  .dated:not(.place-open) .paper img {
+    animation-delay: calc(0.88s + 0.2s * var(--order));
+  }
+  .paper:after,
+  .watch:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      112deg,
+      transparent 28%,
+      #fff9df44 48%,
+      transparent 67%
+    );
+    translate: -120% 0;
+  }
+  .watch {
+    position: relative;
+    overflow: hidden;
+  }
+  .paper:hover:after,
+  .watch:hover:after {
+    animation: reflex 0.85s ease-out;
+  }
+  .print-model {
+    animation: stamp 0.45s var(--spring) 1.12s backwards;
+  }
+  .print-title,
+  .paper small {
+    animation: ink-in 0.38s var(--settle) calc(0.85s + 0.22s * var(--order))
+      backwards;
+  }
+  .speech {
+    animation: reply 0.42s var(--settle);
+    transform-origin: top;
+  }
+  .waveform i {
+    transition: height 60ms linear;
+  }
+  .captions span {
+    transition: color 0.13s ease-out;
+  }
+  .record-image:before {
+    animation: landscape-in 1.06s var(--settle) both;
+  }
+  #guide .portrait,
+  .record-image .portrait {
+    animation: surface-in 0.49s var(--settle) 0.1s backwards;
+  }
+  #chat:not([hidden]) {
+    animation: reply 0.35s var(--settle);
+    transform-origin: right bottom;
+  }
+  .message {
+    animation: reply 0.3s var(--settle);
+    transform-origin: bottom left;
+  }
+  .thinking {
+    position: relative;
+    overflow: hidden;
+    padding-bottom: 6px;
+  }
+  .thinking:after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #866637, transparent);
+    animation: scan 1.4s ease-in-out infinite;
+  }
+  .prompts button,
+  .record-links a,
+  .record-heading .category,
+  .record-heading h2,
+  .record-body > p,
+  .record-body > details,
+  .record-conversation h3,
+  .gallery .mediaLink,
+  .chaptersList article,
+  .original,
+  .film a,
+  .note {
+    animation: ink-in 0.42s var(--settle) var(--delay, 0.12s) backwards;
+  }
+  .record-heading h2,
+  .prompts button:nth-child(2),
+  .gallery .mediaLink:nth-child(2) {
+    --delay: 0.18s;
+  }
+  .record-body > p,
+  .record-conversation h3,
+  .gallery .mediaLink:nth-child(3),
+  .prompts button:nth-child(3) {
+    --delay: 0.23s;
+  }
+  .record-body > details,
+  .gallery .mediaLink:nth-child(4) {
+    --delay: 0.29s;
+  }
+  .record-links a,
+  .gallery .mediaLink:nth-child(5) {
+    --delay: 0.34s;
+  }
+  .record-links a + a,
+  .gallery .mediaLink:nth-child(6) {
+    --delay: 0.4s;
+  }
+  .chaptersList article {
+    --delay: calc(0.07s + 0.055s * var(--order));
+  }
+  .comparison i {
+    transform-origin: left;
+    animation: grow 0.83s var(--settle) 0.25s backwards;
+  }
+  .comparison div:nth-child(2) i {
+    animation-delay: 0.38s;
+  }
+  .comparison div:nth-child(3) i {
+    animation-delay: 0.5s;
+  }
+  .record-tabs [aria-pressed="true"],
+  .roles [aria-pressed="true"] {
+    animation: ink-in 0.27s var(--settle);
+  }
+  details[open] > :not(summary) {
+    animation: ink-in 0.3s var(--settle);
+  }
+  .info .close {
+    animation: stamp 0.32s var(--spring) 0.15s backwards;
+  }
+  dialog::backdrop {
+    animation: veil 0.28s ease both;
+  }
+  #code img {
+    animation: reply 0.4s var(--settle);
+  }
+  .engraving img,
+  .mediaLink img {
+    transition: scale 0.64s var(--settle);
+  }
+  .mediaLink {
+    overflow: hidden;
+  }
+  .chapterTools a svg,
+  .related svg,
+  .prompts svg,
+  .guide-cta svg,
+  .watch svg {
+    transition: translate 0.26s var(--settle);
+  }
+  :is(
+    .play,
+    .voice,
+    .speed,
+    .every,
+    .chapterTools button,
+    .print-model,
+    .close,
+    form button,
+    .action,
+    .guide-cta
+  ) {
+    transition:
+      scale 0.23s var(--spring),
+      background-color 0.2s,
+      box-shadow 0.2s,
+      color 0.2s;
+  }
+  @media (hover: hover) {
+    .mediaLink:hover img {
+      scale: 1.055;
+    }
+    :is(
+      .play,
+      .voice,
+      .chapterTools button,
+      .print-model,
+      .close,
+      form button,
+      .guide-cta
+    ):hover {
+      scale: 1.055;
+    }
+    :is(.chapterTools a, .related, .watch):hover svg {
+      translate: 3px 0;
+    }
+    .prompts button:hover svg {
+      translate: 2px -2px;
+    }
+    .guide-cta:hover svg,
+    .rail button:hover {
+      translate: 0 -2px;
+    }
+  }
+  :is(
+    .play,
+    .voice,
+    .speed,
+    .every,
+    .chapterTools button,
+    .print-model,
+    .close,
+    form button,
+    .action,
+    .guide-cta
+  ):active {
+    scale: 0.94;
+  }
+}

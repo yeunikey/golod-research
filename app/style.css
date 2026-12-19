@@ -9,14 +9,11 @@
   --line: #e7e9ea;
   --panel: #f3f5f6;
   --shadow: 0 3px 14px #391e0920, 0 1px 2px #351e1320;
-  --serif: Georgia, "Times New Roman", serif;
+  --font: "Manrope Variable", "Noto Sans Variable", system-ui, sans-serif;
 }
 body {
   margin: 0;
-  font:
-    14px/1.45 "Segoe UI",
-    Arial,
-    sans-serif;
+  font: 14px/1.45 var(--font);
   color: var(--ink);
 }
 a,
@@ -133,9 +130,7 @@ main {
   width: 100%;
   white-space: nowrap;
   text-align: center;
-  font:
-    bold 12px Georgia,
-    serif;
+  font: bold 12px var(--font);
 }
 .playing .map-scale,
 .place-open .map-scale {
@@ -255,7 +250,7 @@ main {
   transform: translate(-50%, -50%) rotate(var(--angle, 0deg));
   letter-spacing: 2px;
   color: #706351;
-  font: 13px var(--serif);
+  font: 600 13px var(--font);
   white-space: nowrap;
   opacity: 0.76;
   text-shadow: 0 1px 2px #fff;
@@ -287,9 +282,7 @@ main {
 .labels .region,
 .labels .dunes {
   letter-spacing: 2.2px;
-  font:
-    italic 14px Georgia,
-    serif;
+  font: italic 14px var(--font);
   color: #49381e;
   text-shadow:
     0 0 3px #fff1cf,
@@ -369,7 +362,7 @@ main {
   background: white;
 }
 .pin span {
-  font: 500 14px var(--serif);
+  font: 720 14px var(--font);
   color: #352c21;
   white-space: nowrap;
   text-shadow:
@@ -378,9 +371,7 @@ main {
     0 0 5px #fff;
 }
 .pin.type1 span {
-  font:
-    600 12px "Segoe UI",
-    Arial;
+  font: 600 12px var(--font);
   color: #03566b;
 }
 .pin:is(:hover, :focus, .chosen) {
@@ -485,7 +476,7 @@ aside {
   height: 38px;
   justify-content: center;
   border-radius: 11px;
-  font: 25px Arial;
+  font: 25px var(--font);
 }
 .fold #toggle {
   left: 18px;
@@ -680,26 +671,46 @@ footer {
   color: var(--ink);
 }
 .rail {
+  --inset: calc(100% / 18);
+  container-type: inline-size;
+  position: relative;
   flex: 1;
   min-width: 0;
-  margin: 0 10px;
+  margin: 0;
 }
 .rail input {
-  appearance: none;
-  width: 100%;
-  margin: 10px 0 3px;
-  height: 5px;
-  display: block;
-  border-radius: 8px;
-  background: linear-gradient(
-    to right,
-    #20586b 0%,
-    #418d94 var(--fill),
-    #dce2e4 var(--fill)
-  );
+  position: absolute;
+  top: 1px;
+  left: calc(var(--inset) - 8px);
+  width: calc(100% - 2 * var(--inset) + 16px);
+  height: 21px;
+  margin: 0;
+  opacity: 0;
+  z-index: 1;
 }
-.rail input::-webkit-slider-thumb {
-  appearance: none;
+.year-track {
+  display: block;
+  position: relative;
+  height: 5px;
+  margin: 10px var(--inset) 3px;
+  border-radius: 8px;
+  background: #dce2e4;
+  pointer-events: none;
+}
+.year-track i {
+  display: block;
+  border-radius: inherit;
+  width: var(--fill);
+  height: 100%;
+  background: linear-gradient(90deg, #20586b, #418d94);
+}
+.year-track:after {
+  content: "";
+  box-sizing: border-box;
+  position: absolute;
+  left: var(--fill);
+  top: 50%;
+  transform: translate(-50%, -50%);
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -707,21 +718,19 @@ footer {
   box-shadow: 0 1px 4px #163c4888;
   border: 2px solid white;
 }
-.rail input::-moz-range-thumb {
-  border: 2px solid white;
-  background: #1c6470;
-  border-radius: 50%;
+.rail:has(input:focus-visible) .year-track {
+  outline: 2px solid #20586b;
+  outline-offset: 6px;
 }
 .rail div {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 -10px;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
 }
 .rail button {
-  font-size: 13px;
+  font-size: clamp(9px, 4cqw, 13px);
   color: #53616a;
   font-variant-numeric: tabular-nums;
-  padding: 5px 3px 0;
+  padding: 5px 0 0;
 }
 .rail button:hover,
 .rail button.active {
@@ -889,7 +898,7 @@ h4 {
   align-items: baseline;
 }
 .big b {
-  font: 28px var(--serif);
+  font: 28px var(--font);
 }
 .big span {
   margin-left: auto;
@@ -1216,15 +1225,8 @@ form button {
     height: 63px;
     width: min(620px, 96vw);
   }
-  .rail {
-    margin: 0 4px;
-  }
   .rail button {
-    font-size: clamp(10px, 2.7vw, 13px);
     padding: 6px 0 0;
-  }
-  .rail div {
-    margin: 0 -4px;
   }
   .play {
     width: 29px;
@@ -1308,7 +1310,10 @@ form button {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after,
+  dialog::backdrop {
     animation: none !important;
     transition: none !important;
   }
@@ -1487,13 +1492,11 @@ dialog a.note:not(.related, .mediaLink, .film a) {
 }
 .print-title {
   margin: 8px 3px 2px;
-  font: bold 14px/1.1 var(--serif);
+  font: bold 14px/1.1 var(--font);
 }
 .paper small {
   margin: 0 3px;
-  font:
-    11px/1.25 "Segoe UI",
-    sans-serif;
+  font: 11px/1.25 var(--font);
   color: #6f675e;
 }
 .negative {
@@ -1508,9 +1511,7 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   outline: 1px solid #e9d5a550;
   outline-offset: -6px;
   color: #fff9ee;
-  font:
-    13px/1.15 "Segoe UI",
-    sans-serif;
+  font: 13px/1.15 var(--font);
   text-align: center;
 }
 .negative svg {
@@ -1526,9 +1527,7 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   right: 12px;
   border-radius: 5px;
   color: white;
-  font:
-    600 11px/1 "Segoe UI",
-    sans-serif;
+  font: 600 11px/1 var(--font);
   background: #203a35ed;
   padding: 5px 7px;
 }
@@ -1688,7 +1687,7 @@ label:nth-child(2) i {
   gap: 12px;
 }
 .dateline b {
-  font: bold 38px/1 var(--serif);
+  font: 800 37px/1 var(--font);
   color: #903c27;
   letter-spacing: -1.5px;
 }
@@ -1734,7 +1733,7 @@ label:nth-child(2) i {
   gap: 7px;
 }
 .chapter h3 {
-  font: bold clamp(21px, 1.65vw, 27px)/1.14 var(--serif);
+  font: bold clamp(21px, 1.65vw, 27px)/1.14 var(--font);
   color: #242f27;
   letter-spacing: -0.55px;
   margin: 15px 0 9px;

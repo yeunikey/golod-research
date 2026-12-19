@@ -128,7 +128,7 @@ export function Assistant({
           {questions
             .filter((q) => !log.some((m) => m.q === q))
             .map((q) => (
-              <button key={q} onClick={() => ask(q)}>
+              <button key={role + q} onClick={() => ask(q)}>
                 {q} {item && <Icon name="link" size={15} />}
               </button>
             ))}

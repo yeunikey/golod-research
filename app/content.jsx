@@ -502,7 +502,7 @@ function History() {
       </div>
       <div className="chaptersList">
         {chapters.map((c, i) => (
-          <article key={i}>
+          <article key={i} style={{ "--order": i }}>
             <a href={"#year" + (1925 + i)}>
               {1925 + i} · {c.title} ↗
             </a>

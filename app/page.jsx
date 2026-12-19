@@ -55,7 +55,13 @@ function Timeline({ year, change, playing, togglePlay, speed, setSpeed }) {
       >
         Все годы
       </button>
-      <div className="rail">
+      <div
+        className="rail"
+        style={{ "--fill": ((year || 1925) - 1925) * 12.5 + "%" }}
+      >
+        <i className="year-track" aria-hidden="true">
+          <i />
+        </i>
         <input
           aria-label="Год"
           type="range"
@@ -63,7 +69,6 @@ function Timeline({ year, change, playing, togglePlay, speed, setSpeed }) {
           max={1933}
           step={1}
           value={year || 1925}
-          style={{ "--fill": ((year || 1925) - 1925) * 12.5 + "%" }}
           onChange={(e) => change(Number(e.target.value))}
           onClick={(e) => {
             if (!year) change(+e.target.value);
@@ -98,7 +103,15 @@ function Chapter({ year, count, playing, narrator, change }) {
     <div key={year} className="story" aria-live="polite">
       <div className="chapter">
         <div className="dateline">
-          <b>{year}</b>
+          <b aria-label={String(year)}>
+            {String(year)
+              .split("")
+              .map((digit, i) => (
+                <i key={i} style={{ "--digit": i }}>
+                  {digit}
+                </i>
+              ))}
+          </b>
           <span>
             <Icon name="place" size={15} />
             {scene.city}
@@ -382,6 +395,7 @@ export default function Atlas() {
           <img className="wash" src="/geo/wash.webp" alt="" />
         </div>
         <canvas className="landscape" aria-hidden="true" />
+        <div className="pins" />
       </div>
       <div className="map-scale" title="Масштаб в центре карты">
         <span />
@@ -389,7 +403,6 @@ export default function Atlas() {
       <div className="zones" aria-hidden="true" />
       <div className="labels" />
       <svg className="flows" aria-hidden="true" />
-      <div className="pins" />
       {(point >= 0 ||
         (!page &&
           year > 0 &&
@@ -481,7 +494,7 @@ export default function Atlas() {
         {!land && (
           <div id="layers">
             {layers.map((name, i) => (
-              <label key={i}>
+              <label key={i} style={{ "--order": i }}>
                 <i style={{ "--c": colors[i] }} />
                 {name}
                 <input

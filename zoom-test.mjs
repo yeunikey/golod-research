@@ -55,7 +55,7 @@ try {
         return { photos: nodes.length, changes, hidden };
       };
     });
-    // Start both contacts in the clear strip below the place marker.
+    // The left contact may start on the Turgai label. The map should still zoom.
     if (mobile) {
       const cdp = await p.context().newCDPSession(p);
       const pinch = (type, distance) =>
@@ -75,6 +75,7 @@ try {
       assert((await scale()) > initial * 1.5);
       for (let d = 50; d >= 28; d -= 2) await pinch("touchMove", d);
       await pinch("touchEnd");
+      assert.equal(new URL(p.url()).hash, "#" + hash);
     } else {
       await p.mouse.move(width * 0.28, height * 0.4);
       for (let step = 0; step < 100; step++) {

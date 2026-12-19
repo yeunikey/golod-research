@@ -211,6 +211,7 @@ export function mountMap(root) {
     return border({ x: x - a * d, y: y - b * d, d }, w, h);
   }
   let printBoxes = [],
+    printPose,
     fixedStory,
     lastStory,
     guideBox,
@@ -261,6 +262,7 @@ export function mountMap(root) {
     return [left, top, left + pw, top + ph];
   }
   function layoutPhotos(pose) {
+    printPose = pose;
     qrBox = root.querySelector("#share")?.getBoundingClientRect();
     guideBox = root.querySelector("#guide")?.getBoundingClientRect();
     const story = storyBounds(pose);
@@ -530,7 +532,7 @@ export function mountMap(root) {
   function paintFlows() {
     const [x, y] = coordinates(origin);
     const elapsed = (performance.now() - flowStart) * opts.speed;
-    for (const { id, g, grad, arrow } of flows) {
+    for (const { id, g, grad, arrow, ripple } of flows) {
       const [a, b] = coordinates(points[id]);
       const dx = a - x,
         dy = b - y;
@@ -572,6 +574,15 @@ export function mountMap(root) {
           (heading * 180) / Math.PI +
           ")",
       );
+      const progress = flowRunning
+        ? clamp((elapsed - flowDelay(id) - flowDuration * 0.82) / 850, 0, 1)
+        : 1;
+      if (progress > 0 && progress < 1) {
+        ripple.setAttribute("cx", a);
+        ripple.setAttribute("cy", b);
+        ripple.setAttribute("r", 6 + 25 * (1 - (1 - progress) ** 2));
+        ripple.style.opacity = (1 - progress) * 0.95;
+      } else ripple.style.opacity = 0;
       if (flowRunning) {
         const arrival = activePins.find((p) => p.id === id);
         if (arrival) {
@@ -589,6 +600,23 @@ export function mountMap(root) {
     return { ...s, el };
   });
   const measure = document.createElement("canvas").getContext("2d");
+  const fontFamily = getComputedStyle(root).fontFamily;
+  function measurePin(el, id) {
+    const label = el.lastElementChild;
+    measure.font =
+      (places[id].k === 1 ? "600 12px " : "700 15px ") + fontFamily;
+    label.dataset.width = measure.measureText(label.textContent).width + 6;
+  }
+  // Recompute label bounds once after loading the local Cyrillic face.
+  let disposed = false;
+  document.fonts.ready.then(() => {
+    if (disposed || !v) return;
+    for (const { el, id } of activePins) measurePin(el, id);
+    // Font loading often finishes mid-flight. Keep the destination as the
+    // placement reference so the moving story cannot land on a photograph.
+    layoutPhotos(printPose || v);
+    paint();
+  });
   function rebuild() {
     const next = places
       .map((p, id) => id)
@@ -603,15 +631,16 @@ export function mountMap(root) {
       const p = places[id],
         el = document.createElement("a");
       el.href = "#point" + id;
+      el.draggable = false;
       el.className = "pin type" + p.k;
       el.title = p.title + " · " + p.date;
       el.setAttribute("aria-label", p.label + " · " + layers[p.k]);
       el.style.setProperty("--c", colors[p.k]);
+      el.style.setProperty("--arrival", ((id * 7) % 11) * 23 + "ms");
       const name =
         p.label + (p.k === 1 && w >= 700 ? " · " + fmt(p.count) : "");
       el.innerHTML = "<i></i><b></b><span>" + name + "</span>";
-      measure.font = p.k === 1 ? "600 12px Segoe UI" : "bold 15px Georgia";
-      el.lastElementChild.dataset.width = measure.measureText(name).width + 6;
+      measurePin(el, id);
       pins.append(el);
       return { el, id };
     });
@@ -651,7 +680,7 @@ export function mountMap(root) {
             width * 0.44 +
             '" style="animation-delay:-' +
             (id % 5) * 0.4 +
-            's"/><polygon points="2,0 -8,-5 -6,0 -8,5" fill="#008b90"/></g>'
+            's"/><circle stroke="#007a80" stroke-width="1.8" fill="#82e3d8" fill-opacity=".18" r="0"/><polygon points="2,0 -8,-5 -6,0 -8,5" fill="#008b90"/></g>'
           );
         })
         .join("");
@@ -659,6 +688,7 @@ export function mountMap(root) {
         id,
         g: paths.querySelector("#flow" + id),
         grad: paths.querySelector("#line" + id),
+        ripple: paths.querySelector("#flow" + id + " circle"),
         arrow: paths.querySelector("#flow" + id + " polygon"),
       }));
     }
@@ -772,19 +802,28 @@ export function mountMap(root) {
       0,
     );
   };
-  surface.ondblclick = (e) => moveZoom(1.7, e.clientX, e.clientY);
+  surface.ondblclick = (e) => {
+    if (!e.target.closest(".pin")) moveZoom(1.7, e.clientX, e.clientY);
+  };
   let down,
     dragged = false;
   surface.onclick = (e) => {
-    if (!dragged && selected >= 0) root.querySelector("#sheet .close")?.click();
+    if (dragged && e.detail) {
+      e.preventDefault();
+      return;
+    }
+    if (!e.target.closest(".pin") && selected >= 0)
+      root.querySelector("#sheet .close")?.click();
   };
   surface.onpointerdown = (e) => {
     if (e.button !== 0) return;
     if (!pointer.size) cancelInput();
     down = [e.clientX, e.clientY];
-    dragged = false;
+    dragged = pointer.size > 0;
     cancelAnimationFrame(frame);
-    surface.setPointerCapture(e.pointerId);
+    // A finger can land on a label. Keep taps on its link while letting
+    // both contacts participate in the same map gesture.
+    (e.target.closest(".pin") || surface).setPointerCapture(e.pointerId);
     pointer.set(e.pointerId, [e.clientX, e.clientY]);
   };
   function gesture() {
@@ -824,6 +863,7 @@ export function mountMap(root) {
     zoom: (dir) =>
       dir ? moveZoom(1.55 ** dir) : setCamera(home(opts.active.includes(1))),
     destroy() {
+      disposed = true;
       cancelInput();
       resize.disconnect();
       cancelAnimationFrame(frame);

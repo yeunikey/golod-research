@@ -75,6 +75,7 @@ try {
   await p.waitForSelector(".pin b");
   await p.waitForSelector(".landscape[data-state=ready]");
   await p.waitForSelector('#guide canvas[data-ready="true"]');
+  await p.evaluate(() => document.fonts.ready.then(() => true));
   await p.evaluate(() =>
     Promise.all(Array.from(document.images).map((img) => img.decode())),
   );
@@ -87,8 +88,8 @@ try {
  .chapter p{font-size:16px}
  .story{width:360px}
  main.playing footer{width:662px;max-width:none;left:576px;bottom:19px;height:62px}.rail button{font-size:16px}
- main:after{content:'Ашаршылық   /   1925 — 1933';position:absolute;top:19px;left:24px;color:#203748;font:bold 24px Georgia;text-shadow:0 0 9px white}
- main:before{content:'Зоны событий и направления условны  ·  Современные границы';position:absolute;z-index:5;top:22px;right:26px;font:13px Arial;color:#2d3e40;text-shadow:0 0 6px white}
+ main:after{content:'Ашаршылық   /   1925 — 1933';position:absolute;top:19px;left:24px;color:#203748;font:800 24px var(--font);text-shadow:0 0 9px white}
+ main:before{content:'Зоны событий и направления условны  ·  Современные границы';position:absolute;z-index:5;top:22px;right:26px;font:600 13px var(--font);color:#2d3e40;text-shadow:0 0 6px white}
  .story{top:0}
  #guide .speech{font-size:17px}
  .film-legend{position:absolute;z-index:5;bottom:22px;left:17px;width:205px;padding:9px;border-radius:10px;background:#fffef3;font-size:12px;line-height:1.5;display:grid;grid-template-columns:1fr 1fr;gap:4px}

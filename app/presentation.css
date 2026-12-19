@@ -103,10 +103,7 @@ main {
   box-shadow:
     0 4px 16px #1c251933,
     inset 0 0 0 1px #e1cfa344;
-  font:
-    500 clamp(15px, 1.15vw, 19px)/1.32 "Segoe UI",
-    Arial,
-    sans-serif;
+  font: 500 clamp(15px, 1.15vw, 19px)/1.32 var(--font);
   text-align: left;
   border-radius: 16px;
 }
@@ -243,7 +240,7 @@ dialog.info {
     url(/steppe.png) 78% 50% / cover;
 }
 .record-heading h2 {
-  font: bold clamp(30px, 2.8vw, 46px)/1.05 var(--serif);
+  font: 800 clamp(30px, 2.8vw, 46px)/1.05 var(--font);
   letter-spacing: -1.2px;
   margin: 13px 0 6px;
   color: #2f2c26;
@@ -291,7 +288,7 @@ dialog.info {
 }
 .record-body h4 {
   margin: 23px 0 12px;
-  font: bold 19px/1.2 var(--serif);
+  font: bold 19px/1.2 var(--font);
   color: #263a33;
 }
 .record-body .chart-title {
@@ -311,7 +308,7 @@ dialog.info {
 }
 .totals b {
   display: block;
-  font: bold clamp(20px, 1.65vw, 27px)/1.2 var(--serif);
+  font: bold clamp(20px, 1.65vw, 27px)/1.2 var(--font);
   color: #7a450e;
 }
 .totals > div + div {
@@ -422,7 +419,7 @@ dialog.info {
   color: #696c62;
 }
 .record-links .related strong {
-  font: bold clamp(15px, 1.17vw, 19px)/1.22 var(--serif);
+  font: bold clamp(15px, 1.17vw, 19px)/1.22 var(--font);
   overflow-wrap: anywhere;
 }
 
@@ -472,7 +469,7 @@ dialog.info {
   overscroll-behavior: contain;
 }
 .record-conversation h3 {
-  font: bold 23px/1.2 var(--serif);
+  font: bold 23px/1.2 var(--font);
   letter-spacing: -0.5px;
   display: flex;
   align-items: center;
