@@ -287,7 +287,14 @@ try {
     assert((await length()) > l0 + 5);
     assert((await heat(1, 9))[0] > 140);
     assert.equal((await heat(1, 17))[0], 0);
-    await sleep(1700);
+    // The final arrow now waits until the previous eight have arrived.
+    await page.waitForFunction(
+      () => document.querySelector("#flow17")?.style.opacity === "1",
+      null,
+      { timeout: 9000 },
+    );
+    await page.waitForSelector('.pin[href="#point17"] b');
+    await sleep(850);
     assert((await heat(1, 17))[0] > 140);
     // Neighbouring feathered edges may meet, but destinations beyond the
     // smoothing radius must fall below 5% opacity or fully clear for large gaps.

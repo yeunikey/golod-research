@@ -5,7 +5,7 @@ import places from "../places.json";
 import archive from "../archive.json";
 import { Assistant, Portrait } from "./guide";
 import { Icon } from "./icons";
-import { layers, colors } from "../map.mjs";
+import { layers, colors, routeOrder } from "../map.mjs";
 import photos from "../photos.json";
 import events from "../timeline.json";
 const number = (n) => n.toLocaleString("ru-RU");
@@ -70,7 +70,10 @@ function StatsTable({ id }) {
           {r.id === -1 ? (
             <span>{r.label}</span>
           ) : (
-            <a href={"#point" + r.id}>{r.label}</a>
+            <a href={"#point" + r.id}>
+              {r.label}
+              {r.modernCountry && <small>Сегодня — {r.modernCountry}</small>}
+            </a>
           )}
           <b>{number(r.count)}</b>
         </div>
@@ -86,6 +89,50 @@ function StatsTable({ id }) {
         показывает число погибших.
       </p>
     </details>
+  );
+}
+function Destinations() {
+  const countries = new Map();
+  for (const id of routeOrder) {
+    const place = places[id];
+    const country = place.modernCountry || place.label;
+    if (!countries.has(country)) countries.set(country, []);
+    countries.get(country).push(id);
+  }
+  return (
+    <div className="destinations">
+      <small>Переселение · 1930–1931</small>
+      <h2>Куда уезжали семьи</h2>
+      <p>
+        В 27 районах Казахстана учли выезд 35 597 хозяйств. Ниже направления из
+        отчёта сгруппированы по современным странам. Часть семей перемещалась
+        внутри СССР.
+      </p>
+      <div className="route-index">
+        {[...countries].map(([country, ids]) => (
+          <div key={country}>
+            {ids.some((id) => places[id].modernCountry) && (
+              <small>{country}</small>
+            )}
+            {ids.map((id) => (
+              <a href={"#point" + id} key={id}>
+                <span>{places[id].label}</span>
+                <b>{number(places[id].count)}</b>
+                <Icon name="arrow" size={16} />
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p>
+        <b>Другие районы РСФСР · 13 511 хозяйств.</b> В отчёте нет единого
+        пункта назначения для этой группы.
+      </p>
+      <small>
+        Источник [3] · Учёт неполный. Единица учёта — хозяйство. Линии
+        показывают направления. Порядок показа условный.
+      </small>
+    </div>
   );
 }
 function Point({ id, share }) {
@@ -138,6 +185,9 @@ function Point({ id, share }) {
       </div>
       <div className="record-body">
         <Stat id={id} item={item} />
+        {item.modernCountry && (
+          <p>Современная страна — {item.modernCountry}.</p>
+        )}
         <p>
           {k === 2
             ? summary.split(" По оценке из материалов проекта")[0]
@@ -715,6 +765,8 @@ export function Sheet({ page, point, close, share }) {
         <Point id={point} share={share} />
       ) : /^doc[0-2]$/.test(page) ? (
         <DocumentCard id={+page.slice(3)} />
+      ) : page === "migration" ? (
+        <Destinations />
       ) : page === "archive" ? (
         <Gallery />
       ) : page === "time" ? (

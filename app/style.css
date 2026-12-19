@@ -297,7 +297,7 @@ main {
   color: #7e4216;
 }
 .flows g {
-  animation: appear 0.55s both;
+  transition: opacity 0.28s ease-out;
 }
 .current {
   stroke-dasharray: 2 24;

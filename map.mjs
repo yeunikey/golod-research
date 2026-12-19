@@ -35,8 +35,10 @@ export const landscapes = [
   span,
 }));
 const points = places.map((p) => world(p.pos));
-const flowDelay = (id) => 560 + (id - 9) * 245;
-const flowDuration = 2650;
+// Group regional entries with their neighbours. This order is for the tour,
+// not a chronology of departures. All routes fit the 11-second 1930 chapter.
+export const routeOrder = [9, 13, 10, 11, 12, 16, 14, 15, 17];
+const flowDuration = 820;
 const labels = [
   [63, 56.3, "РОССИЯ"],
   [66, 46.6, "ҚАЗАҚСТАН"],
@@ -102,7 +104,7 @@ function border(v, w, h) {
   return { d, x: clamp(v.x, w - d * 172, 0), y: clamp(v.y, h - d * 172, 0) };
 }
 
-export function mountMap(root) {
+export function mountMap(root, onRoute) {
   const surface = root.querySelector(".surface"),
     base = root.querySelector(".base"),
     paths = root.querySelector(".flows"),
@@ -121,7 +123,18 @@ export function mountMap(root) {
   const landscape = createLandscape(root);
   let flowFrame = 0,
     flowStart = 0,
+    pauseStart = null,
+    featured = -1,
     flowRunning = false;
+  const flowDelay = (id) =>
+    610 + routeOrder.indexOf(id) * (opts.year ? 1060 : 1480);
+  const flowTime = () =>
+    ((pauseStart ?? performance.now()) - flowStart) * opts.speed;
+  function featureRoute(id) {
+    if (featured === id) return;
+    featured = id;
+    onRoute(id);
+  }
   const pointer = new Map();
   const coordinates = ([a, b]) => [v.x + a * v.d, v.y + b * v.d];
   function home(migration) {
@@ -155,13 +168,35 @@ export function mountMap(root) {
     }
     if (!year) return home(opts.active.includes(1));
     if (year === 1930) {
-      if (w <= 950) return home(true);
+      const [a, b] = world([62, 47.2]);
+      if (w <= 950) {
+        const wide = w >= 580 && h <= 600;
+        const left = wide ? 319 : 0;
+        const right = wide ? w - 130 : w;
+        const top = wide ? 52 : 117;
+        const bottom = wide ? h - 170 : h - 350;
+        // Fit the visible area above the guide while still filling the whole
+        // screen with the Mercator sheet, including on tall portrait phones.
+        const centerY = (top + bottom) / 2;
+        const minScale = (h - centerY) / (172 - b);
+        const d = Math.max(
+          Math.max(w, h) / 172,
+          Math.min(
+            (right - left - 32) / 51,
+            Math.max(minScale, wide ? (right + left) / (2 * a) : w / 61),
+          ),
+        );
+        return border(
+          { d, x: (right + left) / 2 - a * d, y: centerY - b * d },
+          w,
+          h,
+        );
+      }
       const left =
         (opts.fold ? 24 : w < 1101 ? 320 : 370) +
         (root.querySelector(".story")?.offsetWidth || 320) +
         26;
       const d = Math.min((w - left - 25) / 61, (h - 188) / 29);
-      const [a, b] = world([62, 47.2]);
       return border(
         { d, x: (w + left - 25) / 2 - a * d, y: h * 0.465 - b * d },
         w,
@@ -364,7 +399,10 @@ export function mountMap(root) {
         const u = clamp((now - t0 - ms) / (duration - ms), 0, 1),
           r = 0.5 - 0.5 * Math.cos(Math.PI * u);
         const direction = sceneYear === 1930 ? 0 : sceneYear % 2 ? 1 : -1;
-        const scale = 1 + (direction === 1 ? 0.065 : -0.035) * r;
+        const scale =
+          sceneYear === 1930 && w <= 950
+            ? 1
+            : 1 + (direction === 1 ? 0.065 : -0.035) * r;
         v = border(
           {
             d: end.d * scale,
@@ -423,6 +461,7 @@ export function mountMap(root) {
     function rank(id) {
       if (id === selected) return 100;
       if (id === primary) return 50;
+      if (opts.year === 1930 && places[id].k === 1) return 30;
       if ([30, 31, 2, 28, 29].includes(id)) return 20;
       return places[id].k === 1 ? 10 : 0;
     }
@@ -531,8 +570,8 @@ export function mountMap(root) {
   }
   function paintFlows() {
     const [x, y] = coordinates(origin);
-    const elapsed = (performance.now() - flowStart) * opts.speed;
-    for (const { id, g, grad, arrow, ripple } of flows) {
+    const elapsed = flowTime();
+    for (const { id, g, grad, arrow, ripple, pin } of flows) {
       const [a, b] = coordinates(points[id]);
       const dx = a - x,
         dy = b - y;
@@ -545,8 +584,10 @@ export function mountMap(root) {
       const t = flowRunning
         ? clamp((elapsed - flowDelay(id)) / flowDuration, 0, 1)
         : 1;
+      const active = flowRunning && featured === id;
       g.style.opacity =
         (t ? Math.min(1, t * 10) : 0) *
+        (flowRunning && !active ? 0.62 : 1) *
         (selected >= 0 && id !== selected
           ? 0.33
           : opts.year === 1931
@@ -575,7 +616,7 @@ export function mountMap(root) {
           ")",
       );
       const progress = flowRunning
-        ? clamp((elapsed - flowDelay(id) - flowDuration * 0.82) / 850, 0, 1)
+        ? clamp((elapsed - flowDelay(id) - flowDuration * 0.76) / 615, 0, 1)
         : 1;
       if (progress > 0 && progress < 1) {
         ripple.setAttribute("cx", a);
@@ -583,12 +624,9 @@ export function mountMap(root) {
         ripple.setAttribute("r", 6 + 25 * (1 - (1 - progress) ** 2));
         ripple.style.opacity = (1 - progress) * 0.95;
       } else ripple.style.opacity = 0;
-      if (flowRunning) {
-        const arrival = activePins.find((p) => p.id === id);
-        if (arrival) {
-          arrival.el.style.opacity = clamp((t - 0.7) * 3.34, 0, 1);
-        }
-      }
+      pin.classList.toggle("arriving", active);
+      pin.style.opacity = flowRunning ? clamp((t - 0.55) / 0.45, 0, 1) : "";
+      pin.style.visibility = t > 0.55 ? "" : "hidden";
     }
   }
   const captions = labels.map((s) => {
@@ -633,8 +671,11 @@ export function mountMap(root) {
       el.href = "#point" + id;
       el.draggable = false;
       el.className = "pin type" + p.k;
-      el.title = p.title + " · " + p.date;
-      el.setAttribute("aria-label", p.label + " · " + layers[p.k]);
+      const location = p.modernCountry
+        ? p.label + " · сегодня " + p.modernCountry
+        : p.label;
+      el.title = location + " · " + p.date;
+      el.setAttribute("aria-label", location + " · " + layers[p.k]);
       el.style.setProperty("--c", colors[p.k]);
       el.style.setProperty("--arrival", ((id * 7) % 11) * 23 + "ms");
       const name =
@@ -654,7 +695,7 @@ export function mountMap(root) {
       const [x, y] = points[id];
       const theme = places[id].k;
       const delay =
-        theme === 1 && opts.year === 1930 && selected < 0
+        theme === 1 && (!opts.year || opts.year === 1930) && selected < 0
           ? flowDelay(id) + flowDuration * 0.64
           : 0;
       groups[theme].push({ id, x, y, delay });
@@ -684,6 +725,7 @@ export function mountMap(root) {
         .join("");
       flows = migrations.map((id) => ({
         id,
+        pin: activePins.find((p) => p.id === id).el,
         g: paths.querySelector("#flow" + id),
         grad: paths.querySelector("#line" + id),
         ripple: paths.querySelector("#flow" + id + " circle"),
@@ -704,12 +746,37 @@ export function mountMap(root) {
       : h * 0.48;
     setCamera({ x: x - d * a, y: y - d * b, d }, 620);
   }
+  function drawTour() {
+    const elapsed = flowTime();
+    const end = flowDelay(routeOrder.at(-1)) + flowDuration + 440;
+    flowRunning = elapsed < end;
+    const id = routeOrder.findLast((id) => elapsed >= flowDelay(id) - 110);
+    featureRoute(flowRunning ? (id ?? -1) : -1);
+    heatmap.revealDestinations(elapsed);
+    paintFlows();
+    if (flowRunning) flowFrame = requestAnimationFrame(drawTour);
+  }
+  function replay() {
+    cancelAnimationFrame(flowFrame);
+    pauseStart = null;
+    flowStart = performance.now();
+    flowRunning = !!(
+      flows.length &&
+      (!opts.year || opts.year === 1930) &&
+      selected < 0 &&
+      !reduced()
+    );
+    if (flowRunning) drawTour();
+    else {
+      featureRoute(-1);
+      paintFlows();
+    }
+  }
   function update(next) {
     const old = selected,
       prev = opts;
     if (flowRunning && prev.speed !== next.speed) {
-      const now = performance.now();
-      flowStart = now - ((now - flowStart) * prev.speed) / next.speed;
+      flowStart = (pauseStart ?? performance.now()) - flowTime() / next.speed;
     }
     opts = next;
     selected = next.point;
@@ -721,30 +788,16 @@ export function mountMap(root) {
       !flows.length ||
       prev?.active.includes(1) !== opts.active.includes(1)
     ) {
-      cancelAnimationFrame(flowFrame);
-      flowRunning = !!(
-        flows.length &&
-        opts.year === 1930 &&
-        selected < 0 &&
-        !reduced()
-      );
-      flowStart = performance.now();
-      if (flowRunning) {
-        const grow = () => {
-          const elapsed = (performance.now() - flowStart) * opts.speed;
-          heatmap.revealDestinations(elapsed);
-          paintFlows();
-          if (elapsed < 5400) flowFrame = requestAnimationFrame(grow);
-          else {
-            flowRunning = false;
-            paintFlows();
-          }
-        };
-        grow();
-      } else
-        for (const pin of activePins) {
-          pin.el.style.opacity = "";
-        }
+      replay();
+    } else if (opts.year === 1930 && prev.playing !== opts.playing) {
+      if (!opts.playing && flowRunning) {
+        pauseStart = performance.now();
+        cancelAnimationFrame(flowFrame);
+      } else if (opts.playing && pauseStart !== null) {
+        flowStart += performance.now() - pauseStart;
+        pauseStart = null;
+        drawTour();
+      } else if (opts.playing) replay();
     }
     if (selected >= 0 && (old !== selected || prev?.fold !== opts.fold)) {
       if (old < 0) previous = v;
@@ -858,6 +911,7 @@ export function mountMap(root) {
       (e) => pointer.delete(e.pointerId);
   return {
     update,
+    replay,
     zoom: (dir) =>
       dir ? moveZoom(1.55 ** dir) : setCamera(home(opts.active.includes(1))),
     destroy() {

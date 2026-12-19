@@ -152,7 +152,10 @@ function raster(theme, sites) {
   const end = 950 + Math.max(...sites.map((s) => s.delay));
   let frame = 0;
   const draw = (age) => {
-    if (age < begin) return;
+    if (age < begin) {
+      if (age < 100) context.clearRect(0, 0, w, h);
+      return;
+    }
     for (let k = 0; k < alpha.length; k++) {
       if (alpha[k])
         image.data[4 * k + 3] = alpha[k] * smooth(unit((age - delay[k]) / 530));

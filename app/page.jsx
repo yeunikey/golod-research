@@ -1,6 +1,13 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { mountMap, landscapes, layers, colors, visible } from "../map.mjs";
+import {
+  mountMap,
+  landscapes,
+  layers,
+  colors,
+  visible,
+  routeOrder,
+} from "../map.mjs";
 import places from "../places.json";
 import chapters from "../chapters.json";
 import { Sheet } from "./content";
@@ -97,7 +104,61 @@ function Timeline({ year, change, playing, togglePlay, speed, setSpeed }) {
     </footer>
   );
 }
-function Chapter({ year, count, playing, narrator, change }) {
+const household = new Intl.PluralRules("ru");
+function RouteNote({ route, replay, playing }) {
+  const item = places[route];
+  const noun =
+    (item &&
+      { one: "хозяйство", few: "хозяйства" }[household.select(item.count)]) ||
+    "хозяйств";
+  return (
+    <div className="route-note">
+      <a href="#migration" aria-label="Все направления переселения">
+        <span key={route} className="route-title">
+          <strong>{item?.label ?? "Куда уезжали семьи"}</strong>
+          <small>
+            {item
+              ? [
+                  item.modernCountry && "Сегодня — " + item.modernCountry,
+                  item.count.toLocaleString("ru-RU") + " " + noun,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "9 направлений в 7 современных странах"}
+          </small>
+        </span>
+        {item && (
+          <b>
+            {routeOrder.indexOf(route) + 1} / {routeOrder.length}
+          </b>
+        )}
+      </a>
+      {!playing && (
+        <button
+          className="replay-routes"
+          aria-label="Повторить показ направлений"
+          title="Повторить показ направлений"
+          onClick={replay}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
+function Chapter({ year, count, playing, narrator, change, routeNote }) {
   const scene = chapters[year - 1925];
   return (
     <div key={year} className="story" aria-live="polite">
@@ -120,9 +181,16 @@ function Chapter({ year, count, playing, narrator, change }) {
         </div>
         <h3>{scene.title}</h3>
         <p>{scene.body}</p>
+        {routeNote}
         {count === 0 && <small>События скрыты фильтром слоёв</small>}
         <div className="chapterTools">
-          <a href={"#" + (scene.detail || "point" + scene.id)}>
+          <a
+            href={
+              year === 1930
+                ? "#migration"
+                : "#" + (scene.detail || "point" + scene.id)
+            }
+          >
             {year === 1930 ? "Данные о миграции" : "Подробнее"}{" "}
             <Icon name="arrow" />
           </a>
@@ -234,6 +302,7 @@ function Share({ link, close }) {
   );
 }
 export default function Atlas() {
+  const [route, setRoute] = useState(-1);
   const [page, setPage] = useState(""),
     [query, setQuery] = useState(""),
     [active, setActive] = useState([0, 1, 3, 4]),
@@ -268,6 +337,7 @@ export default function Atlas() {
     /^point\d+$/.test(page) && places[+page.slice(5)] ? +page.slice(5) : -1;
   const change = (n, auto = false) => {
     returnTo.current = "";
+    if (n === 1930 && !auto && innerWidth > 950) setFold(true);
     if (!auto) setPlaying(false);
     setYear(n);
     setPage("");
@@ -311,6 +381,7 @@ export default function Atlas() {
       }
       setPage(y ? "" : key);
       if (y || !key) setYear(y);
+      if (y === 1930 && innerWidth > 950) setFold(true);
       if (innerWidth <= 950) setFold(false);
       setPlaying(false);
       setQuery("");
@@ -318,7 +389,7 @@ export default function Atlas() {
     };
     update();
     window.addEventListener("hashchange", update);
-    camera.current = mountMap(root.current);
+    camera.current = mountMap(root.current, setRoute);
     return () => {
       window.removeEventListener("hashchange", update);
       camera.current.destroy();
@@ -376,6 +447,13 @@ export default function Atlas() {
   };
   const migration =
     !land && active.includes(1) && (!year || year === 1930 || year === 1931);
+  const routeNote = migration && !page && (!year || year === 1930) && (
+    <RouteNote
+      route={route}
+      replay={() => camera.current.replay()}
+      playing={playing}
+    />
+  );
   const count = places.filter((_, i) => visible(i, enabled, year)).length;
   return (
     <main
@@ -519,7 +597,9 @@ export default function Atlas() {
         )}
         {migration && (
           <div className="legend">
-            <b>Переселение · 1930–1931</b>
+            <a href="#migration">
+              <b>Куда уезжали в 1930–1931 годах ↗</b>
+            </a>
             <div>
               <i />
               Чем толще линия, тем больше хозяйств.
@@ -617,8 +697,9 @@ export default function Atlas() {
         ))}
       </div>
       {year > 0 && !page && (
-        <Chapter {...{ year, count, playing, narrator, change }} />
+        <Chapter {...{ year, count, playing, narrator, change, routeNote }} />
       )}
+      {!year && routeNote}
       {!land && !year && !count && point < 0 && (
         <div className="yearNote">Выберите слои карты</div>
       )}
