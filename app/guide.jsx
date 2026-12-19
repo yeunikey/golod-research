@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import photos from "../photos.json";
+import sculptures from "../sculptures.json";
 import places from "../places.json";
 import { Icon } from "./icons";
 
@@ -14,6 +16,34 @@ const suggestions = [
     "Сколько хозяйств выехало в 1930–1931 годах?",
   ],
 ];
+// Keep independent conversations in the current tab. Never feed a city’s
+// previous question into another city's retrieval.
+let history = new Map();
+const listeners = new Set();
+function watch(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+function update(key, value) {
+  history = new Map(history);
+  if (value) history.set(key, value);
+  else history.delete(key);
+  listeners.forEach((fn) => fn());
+}
+function snapshot() {
+  return history;
+}
+function Reveal({ text }) {
+  return text.split(/(\s+)/).map((word, i) =>
+    i % 2 ? (
+      word
+    ) : (
+      <span key={i} style={{ animationDelay: Math.min(1400, i * 14) + "ms" }}>
+        {word}
+      </span>
+    ),
+  );
+}
 export function Assistant({
   point = -1,
   photoId,
@@ -22,15 +52,68 @@ export function Assistant({
 }) {
   const item = places[point];
   const [role, setRole] = useState(0),
-    [busy, setBusy] = useState(false),
-    [log, setLog] = useState([]);
-  const box = useRef(null);
+    [menu, toggle] = useState(false),
+    [prompts, setPrompts] = useState(false);
+  const key =
+    documentId != null
+      ? "doc" + documentId
+      : photoId != null
+        ? "photo" + photoId
+        : item
+          ? "point" + point
+          : "atlas";
+  const title =
+    documentId != null
+      ? "Документ " + (documentId + 1)
+      : photoId != null
+        ? photos[photoId][0]
+        : item?.label || "Весь атлас";
+  const threads = useSyncExternalStore(watch, snapshot, snapshot);
+  const { log = [], pending } = threads.get(key) || {};
+  const busy = !!pending;
+  const box = useRef(null),
+    input = useRef(null);
+  const [speaking, say] = useState(-1);
+  const speech = useRef(null);
+  function stop() {
+    if (speech.current) {
+      speech.current = null;
+      window.speechSynthesis?.cancel();
+    }
+    say(-1);
+  }
+  function listen(a, i) {
+    stop();
+    if (speaking === i) return;
+    const line = new SpeechSynthesisUtterance(a.answer);
+    line.lang = "ru-RU";
+    line.onend = line.onerror = () => {
+      if (speech.current === line) stop();
+    };
+    speech.current = line;
+    say(i);
+    window.speechSynthesis.speak(line);
+  }
+  useEffect(
+    () => () => {
+      if (speech.current) window.speechSynthesis?.cancel();
+    },
+    [],
+  );
+  useEffect(() => {
+    onBusy(busy || speaking >= 0);
+  }, [busy, speaking, onBusy]);
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [log, busy]);
+  }, [log.length, busy]);
   const questions =
     photoId != null
-      ? ["Что известно об этом снимке?", "Указаны ли место и дата съёмки?"]
+      ? [
+          "Что известно об этом снимке?",
+          sculptures[photoId]
+            ? "Как получена 3D-модель?"
+            : "Указаны ли место и дата съёмки?",
+        ]
       : item
         ? [
             [
@@ -58,8 +141,11 @@ export function Assistant({
   async function ask(q) {
     q = q.trim();
     if (!q || busy) return;
-    setBusy(true);
-    onBusy(true);
+    stop();
+    setPrompts(false);
+    const finish = (reply) =>
+      update(key, { title, log: [...log, { ...reply, q, role }].slice(-30) });
+    update(key, { title, log, pending: q });
     try {
       const response = await fetch("/ask", {
         method: "POST",
@@ -75,42 +161,111 @@ export function Assistant({
       });
       if (!response.ok) throw Error();
       const reply = await response.json();
-      setLog((l) => [...l, { ...reply, q, role }]);
+      // Static exports can update before the local search index restarts.
+      if (
+        photoId != null &&
+        !reply.sources?.some((s) => s.text.includes(photos[photoId][2]))
+      ) {
+        const [name, , caption] = photos[photoId];
+        const model = sculptures[photoId];
+        const description =
+          model && /3d|3д|модел/i.test(q)
+            ? model.title +
+              ". Силуэт выделен вручную. Hunyuan3D оценивает форму по одному снимку. Скрытые стороны условны."
+            : caption;
+        return finish({
+          answer: description,
+          model: "Подпись из каталога",
+          sources: [{ source: name, text: caption }],
+        });
+      }
+      finish(reply);
     } catch {
-      setLog((l) => [
-        ...l,
-        { q, role, error: "Локальный сервер недоступен. Повторите вопрос." },
-      ]);
-    } finally {
-      setBusy(false);
-      onBusy(false);
+      finish({ error: "Гид недоступен. Повторите вопрос." });
     }
   }
   return (
     <div className="assistant">
       <div className="roles">
         {roles.map((n, i) => (
-          <button key={n} aria-pressed={i === role} onClick={() => setRole(i)}>
+          <button
+            key={n}
+            aria-pressed={i === role}
+            onClick={() => {
+              setRole(i);
+              setPrompts(true);
+            }}
+          >
             {n}
           </button>
         ))}
       </div>
+      <div className="thread-tools">
+        <button onClick={() => toggle(!menu)} aria-expanded={menu}>
+          Диалоги · {threads.size} {menu ? "⌃" : "⌄"}
+        </button>
+        {!!log.length && (
+          <button
+            disabled={busy}
+            onClick={() => {
+              stop();
+              update(key, null);
+            }}
+          >
+            Очистить
+          </button>
+        )}
+      </div>
+      {menu && (
+        <div className="thread-list">
+          {Array.from(threads)
+            .reverse()
+            .map(([id, t]) => (
+              <a
+                key={id}
+                href={id === "atlas" ? "#" : "#" + id}
+                onClick={(e) => {
+                  toggle(false);
+                  if (id === key) e.preventDefault();
+                  if (id === "atlas")
+                    setTimeout(() => {
+                      if (document.querySelector("#guide[aria-expanded=false]"))
+                        document.querySelector("#guide").click();
+                    }, 200);
+                }}
+              >
+                {t.title}
+                <small>{t.pending || t.log.at(-1)?.q}</small>
+              </a>
+            ))}
+          {!threads.size && <small>Здесь появятся ваши вопросы.</small>}
+        </div>
+      )}
       <div
+        className="answers"
         ref={box}
         id={item || photoId != null ? "localAnswers" : "answers"}
-        className="answers"
         aria-live="polite"
       >
         {log.map((a, i) => (
-          <div className="message" key={i}>
+          <div className="message" key={a.q + i}>
             <b>{a.q}</b>
             <small>
-              {roles[a.role]} {a.model ? " · " + a.model : ""}
+              {roles[a.role]} · {a.model || "Гид"}
             </small>
-            <p>{a.answer || a.error}</p>
+            <p>
+              <Reveal text={a.answer || a.error || "Нет ответа"} />
+            </p>
+            {a.answer &&
+              typeof window !== "undefined" &&
+              window.speechSynthesis && (
+                <button onClick={() => listen(a, i)}>
+                  {speaking === i ? "■ Остановить" : "▶ Прослушать"}
+                </button>
+              )}
             {a.sources?.length > 0 && (
               <details>
-                <summary>Основание ответа</summary>
+                <summary>Источники · {a.sources.length}</summary>
                 {a.sources.map((s, j) => (
                   <blockquote key={j}>
                     {s.text}
@@ -119,33 +274,57 @@ export function Assistant({
                 ))}
               </details>
             )}
+            {a.answer && /миграц|уехал|бежали|пересел/i.test(a.q) && (
+              <a href="#migration">Направления переселения ↗</a>
+            )}
+            {a.answer && /3d|3д|модел/i.test(a.q) && (
+              <a href={"#model" + (sculptures[photoId] ? photoId : 4)}>
+                Открыть модель ↗
+              </a>
+            )}
           </div>
         ))}
-        {busy && <p className="thinking">Qwen читает материалы…</p>}
+        {busy && (
+          <div className="message">
+            <b>{pending}</b>
+            <p className="thinking">Гид изучает материалы…</p>
+          </div>
+        )}
       </div>
-      {!busy && (
+      {!busy && !!log.length && (
+        <button className="ideas" onClick={() => setPrompts(!prompts)}>
+          {prompts ? "Свернуть подсказки" : "Ещё вопросы"}
+        </button>
+      )}
+      {!busy && (!log.length || prompts) && (
         <div className="prompts">
-          {questions
-            .filter((q) => !log.some((m) => m.q === q))
-            .map((q) => (
-              <button key={role + q} onClick={() => ask(q)}>
-                {q} {item && <Icon name="link" size={15} />}
-              </button>
-            ))}
+          {questions.map((q) => (
+            <button key={role + q} onClick={() => ask(q)}>
+              {q}
+              <Icon name="link" size={15} />
+            </button>
+          ))}
         </div>
       )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          ask(e.target.q.value);
-          e.target.reset();
+          if (!busy) {
+            ask(e.target.q.value);
+            e.target.reset();
+          }
         }}
       >
         <input
+          ref={input}
           name="q"
           aria-label="Вопрос гиду"
           placeholder={
-            item ? "Спросить об этом месте…" : "Задать вопрос об истории…"
+            photoId != null
+              ? "О фотографии…"
+              : item
+                ? "Об этом месте…"
+                : "Задайте вопрос…"
           }
           required
           maxLength={300}
@@ -155,7 +334,7 @@ export function Assistant({
         </button>
       </form>
       <div className="caution">
-        Локальный Qwen3 · Сверяйте ответ с источником.
+        Локальный Qwen3 · Сверяйте ответы с источниками.
       </div>
     </div>
   );
@@ -201,6 +380,9 @@ export function Guide({ playing, year, captions, onPause, embedded }) {
   useEffect(() => {
     if (embedded || playing) setOpen(false);
   }, [embedded, playing]);
+  useEffect(() => {
+    if (!open) setTalk(false);
+  }, [open]);
   useEffect(() => {
     const close = (e) => {
       if (e.key === "Escape") setOpen(false);
@@ -249,9 +431,9 @@ export function Guide({ playing, year, captions, onPause, embedded }) {
         >
           ×
         </button>
-        <small>Ответы по материалам проекта</small>
         <h2>Архивный гид</h2>
-        <Assistant onBusy={setTalk} />
+        <small>По материалам атласа</small>
+        {open && <Assistant onBusy={setTalk} />}
       </section>
     </>
   );

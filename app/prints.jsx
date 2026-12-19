@@ -1,10 +1,11 @@
+import sculptures from "../sculptures.json";
 import photos from "../photos.json";
 import places from "../places.json";
 import { Icon } from "./icons";
 
 // Numbers refer to the original catalogue. A thematic pairing is not a
 // geolocation: the captions below distinguish context from dated evidence.
-const byYear = [[0], [0], [0, 7], [7], [0, 7], [4, 1], [4, 2], [2, 1], [3, 2]];
+const byYear = [[0], [0], [9, 8], [7], [0, 7], [11, 1], [1, 2], [4, 2], [3, 2]];
 const byPlace = {
   0: [1, 4],
   1: [2, 4],
@@ -16,16 +17,19 @@ const byPlace = {
   7: [4, 1],
   8: [0, 2],
   28: [7, 0],
-  29: [0, 7],
+  29: [8, 7],
   30: [3, 2],
   31: [4, 2],
 };
 const captions = {
+  8: ["Кумыс для гостей", "Архив РАН · 1927"],
+  11: ["Турксиб", "Снимок эпохи · 1930"],
+  9: ["Тазы", "Архив РАН · 1927"],
   0: ["Перепись скота", "Казахстан · 1920–1930"],
   1: ["В поисках еды", "Снимок эпохи · с. 60"],
   2: ["Голод в степи", "Снимок эпохи · с. 60"],
   3: ["Барак № 6", "Семей · 8 марта 1933"],
-  4: ["Беженцы в степи", "Д. Багаев · 1930-е"],
+  4: ["Возвращение", "Д. Багаев · 1932"],
   7: ["Портреты", "Интеллигенция · с. 65"],
 };
 
@@ -82,15 +86,15 @@ export function ArchivePrints({ year, point, remember }) {
               <span className="print-title">{title}</span>
               <small>{subtitle}</small>
             </a>
-            {!guarded && id < 5 && (
+            {!guarded && (sculptures[id] || id < 5) && (
               <a
                 className="print-model"
-                href={"#scene" + id}
+                href={(sculptures[id] ? "#model" : "#scene") + id}
                 onClick={remember}
                 aria-label={"Открыть в 3D · " + name}
               >
                 <Icon name="cube" size={13} />
-                3D
+                {sculptures[id] ? "3D" : "Рельеф"}
               </a>
             )}
           </div>

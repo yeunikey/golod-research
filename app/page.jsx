@@ -21,7 +21,7 @@ const pages = [
   ["", "Карта"],
   ["time", "Хронология"],
   ["archive", "Фотоархив"],
-  ["scene0", "3D-сцены"],
+  ["model4", "3D-сцены"],
   ["about", "О проекте"],
 ];
 const years = Array.from({ length: 9 }, (_, i) => 1925 + i);
@@ -365,10 +365,15 @@ export default function Atlas() {
     returnTo.current = "";
   };
   useEffect(() => {
-    const update = () => {
+    const update = (event = {}) => {
       const key = location.hash.slice(1),
         y = yearFromHash(key);
-      if (!/^(photo|scene)\d$/.test(key)) returnTo.current = "";
+      if (
+        /^(model|photo)\d+$/.test(key) &&
+        /^#point\d+$/.test(new URL(event.oldURL || location.href).hash)
+      )
+        returnTo.current = new URL(event.oldURL).hash.slice(1);
+      if (!/^(photo|scene|model)\d+$/.test(key)) returnTo.current = "";
       if (key === "watch") {
         setActive([0, 1, 3, 4]);
         setExplicit(false);
@@ -503,7 +508,7 @@ export default function Atlas() {
               page === k ||
               (!k && (point >= 0 || land)) ||
               (k === "archive" && /^(photo|doc|60|65)/.test(page)) ||
-              (k === "scene0" && page.startsWith("scene"))
+              (k === "model4" && /^(scene|model)/.test(page))
                 ? "active"
                 : ""
             }
@@ -661,10 +666,10 @@ export default function Atlas() {
           </>
         )}
         {!year && point < 0 && !land && (
-          <a className="plate" href="#scene4">
-            <img src="/image2.png" alt="Беженцы в степи" />
+          <a className="plate" href="#model4">
+            <img src="/image2.png" alt="Возвращение" />
             <span>
-              Беженцы в степи<small>Снимок Д. Багаева в 3D</small>
+              Возвращение<small>Снимок Д. Багаева в 3D</small>
             </span>
             ›
           </a>

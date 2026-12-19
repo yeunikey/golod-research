@@ -1,0 +1,15 @@
+transformers==4.55.4
+diffusers==0.35.1
+accelerate==1.10.1
+einops==0.8.2
+trimesh==5.2.5
+scikit-image==0.26.0
+pymeshlab==2025.7
+omegaconf==2.4.0
+opencv-python-headless==4.12.0.88
+numpy==2.2.6
+fast-simplification==0.2.0
+onnxruntime==1.32.0
+scipy==1.18.1
+safetensors==0.8.0
+Pillow==13.0.0

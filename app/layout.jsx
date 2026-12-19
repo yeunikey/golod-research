@@ -4,6 +4,7 @@ import "./style.css";
 import "./presentation.css";
 import "./motion.css";
 import "./routes.css";
+import "./collection.css";
 export const metadata = { title: "Ашаршылық • Исторический атлас" };
 export default function Layout({ children }) {
   return (

@@ -5,12 +5,14 @@
   "private": true,
   "scripts": {
     "test": "node checks.mjs",
+    "test:sculpture": "node sculpture-test.mjs",
     "test:layout": "node print-test.mjs",
     "test:story": "node story-test.mjs",
     "test:motion": "node motion-test.mjs",
     "test:voice": "node narration-test.mjs",
     "preview:day": "node preview.mjs",
     "build": "tsc -p backend && next build --webpack",
+    "workshop": "node build-api/workshop.js",
     "start": "node build-api/main.js",
     "preparedata": ".venv/Scripts/python.exe ai/atlas.py --prepare"
   },

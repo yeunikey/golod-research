@@ -1,0 +1,515 @@
+.dateline b {
+  flex: none;
+  overflow: visible;
+}
+.dateline span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dateline:has(.blocked) {
+  flex-wrap: wrap;
+}
+#sheet.showcase {
+  width: min(1030px, 95vw);
+  max-height: 92dvh;
+  background: #fffcf5;
+  padding: clamp(16px, 2.1vw, 32px);
+  color: #27372f;
+  scrollbar-width: thin;
+}
+#sheet.showcase .close {
+  z-index: 4;
+}
+.exhibit {
+  clear: both;
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: clamp(16px, 2.5vw, 38px);
+  margin-top: 14px;
+  align-items: start;
+}
+.artifact,
+.catalog {
+  min-width: 0;
+}
+.lightbox {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 30%, #fff8e6, #e4dac6 80%);
+  height: clamp(315px, 51dvh, 530px);
+}
+.lightbox:before {
+  content: "";
+  position: absolute;
+  inset: 86% 24% 4%;
+  background: radial-gradient(closest-side, #412e1e48, transparent);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.lightbox.solid:before {
+  opacity: 1;
+}
+.lightbox img,
+.lightbox canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition:
+    opacity 0.55s,
+    transform 0.75s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.lightbox canvas {
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+}
+.lightbox.solid canvas {
+  opacity: 1;
+  transform: none;
+  cursor: grab;
+  pointer-events: auto;
+}
+.lightbox.solid canvas:active {
+  cursor: grabbing;
+}
+.lightbox.solid img {
+  opacity: 0;
+  transform: scale(1.09);
+  pointer-events: none;
+}
+.reset-view {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: #fcf9f0da;
+  border-radius: 12px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.reveal-timer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: #ac7748;
+  transform-origin: left;
+  animation: read-photo 1.65s linear;
+}
+@keyframes read-photo {
+  from {
+    transform: scaleX(0);
+  }
+}
+.show-controls,
+.view-toggle,
+.view-toggle button,
+.finish {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.show-controls {
+  justify-content: space-between;
+  margin: 14px 0 8px;
+}
+.view-toggle {
+  background: #ede8dd;
+  padding: 4px;
+  border-radius: 15px;
+}
+.view-toggle button,
+.finish {
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 11px;
+}
+.view-toggle [aria-pressed="true"],
+.laboratory button:first-child {
+  background: #23483e;
+  color: white;
+}
+.finish i {
+  width: 16px;
+  height: 16px;
+  border-radius: 100%;
+}
+.catalog h2 {
+  font-size: clamp(24px, 2.4vw, 36px);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.catalog p {
+  font-size: 15px;
+  line-height: 1.65;
+  margin: 9px 0;
+}
+.catalog small,
+.artifact small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #646252;
+}
+.catalog h3 {
+  margin: 22px 0 6px;
+}
+#sheet .catalog .download,
+.laboratory label,
+.laboratory button {
+  display: inline-flex;
+  padding: 10px 14px;
+  background: #ece8dc;
+  color: #28463b;
+  font-weight: 700;
+  border-radius: 12px;
+  margin: 6px 6px 10px 0;
+  cursor: pointer;
+}
+.laboratory {
+  margin-top: 12px;
+}
+.exhibit-strip {
+  display: flex;
+  gap: 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: 0 0 10px;
+}
+#sheet .exhibit-strip a {
+  flex: 1;
+  min-width: 122px;
+  margin: 0;
+  display: block;
+  font-weight: 650;
+  color: #2a4136;
+  font-size: 13px;
+}
+.exhibit-strip img {
+  height: 104px;
+  object-fit: cover;
+  width: 100%;
+  border-radius: 12px;
+  margin-bottom: 7px;
+  filter: sepia(0.15);
+  transition: filter 0.3s;
+}
+.exhibit-strip a:hover img {
+  filter: none;
+}
+#sheet .record-body .sculpture-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+  padding: 13px;
+  background: #f4ecdb;
+  color: #473923;
+  font-weight: 700;
+  border-radius: 14px;
+}
+.sculpture-link small {
+  display: block;
+  font-weight: 500;
+  margin: 0 0 4px;
+}
+.sculpture-link svg {
+  flex: none;
+}
+@media (max-width: 780px) {
+  .exhibit {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .lightbox {
+    height: clamp(210px, 39dvh, 420px);
+  }
+  .catalog h2 {
+    font-size: 25px;
+  }
+  .show-controls button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .show-controls {
+    margin-top: 8px;
+  }
+  .exhibit-strip img {
+    height: 85px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lightbox img,
+  .lightbox canvas,
+  .reveal-timer {
+    transition: none;
+    animation: none;
+  }
+}
+.trace svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.outline-tools {
+  display: flex;
+  gap: 16px;
+}
+.outline-tools button {
+  color: #235047;
+  font-weight: 650;
+}
+.laboratory input[hidden] {
+  display: none;
+}
+#chat:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(410px, 94vw);
+  height: min(540px, 82dvh);
+  background: #faf7ef;
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: 0 12px 54px #37210e35;
+}
+#chat .close {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+}
+#chat h2 {
+  font-weight: 800;
+  font-size: 23px;
+  color: #233f35;
+  margin: 0 0 2px;
+}
+#chat small {
+  font-size: 12px;
+}
+.assistant,
+.record-conversation .assistant {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  min-width: 0;
+}
+.assistant .roles {
+  margin: 12px 0 6px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.assistant .roles button {
+  flex: 1;
+  border-radius: 12px;
+  padding: 8px 1px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #5b574e;
+}
+.assistant .roles button[aria-pressed="true"] {
+  background: #e4eae0;
+  color: #1c4c3f;
+}
+.thread-tools {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 2px 9px;
+}
+.thread-tools button,
+.ideas,
+.message button {
+  font-size: 12px;
+  color: #376253;
+  font-weight: 650;
+}
+.ideas {
+  padding: 7px 0;
+  align-self: flex-start;
+}
+.thread-list {
+  position: absolute;
+  top: 74px;
+  left: 0;
+  right: 0;
+  max-height: 60%;
+  background: #fffdfa;
+  border-radius: 16px;
+  padding: 12px;
+  overflow: auto;
+  box-shadow: var(--shadow);
+  z-index: 4;
+}
+.assistant .thread-list a,
+#sheet .assistant .thread-list a {
+  display: block;
+  padding: 8px 10px;
+  margin: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.thread-list a:hover {
+  background: #f3eee4;
+}
+.thread-list small {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.assistant .answers,
+.record-conversation .assistant .answers:not(:empty) {
+  min-height: 0;
+  max-height: 340px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+#chat .answers:not(:empty),
+.record-conversation .assistant .answers:not(:empty) {
+  max-height: none;
+  flex: 1;
+  min-height: 85px;
+}
+.message {
+  padding: 0 5px 8px 0;
+  animation: appear 0.25s;
+}
+.message b {
+  margin: 3px 0 14px auto;
+  width: fit-content;
+  max-width: 94%;
+  font-size: 14px;
+  font-weight: 550;
+  color: white;
+  background: #274d42;
+  padding: 10px 14px;
+  border-radius: 16px 16px 3px 16px;
+}
+.assistant .message p {
+  font-size: 15px;
+  color: #283e36;
+  line-height: 1.6;
+  margin: 6px 0;
+}
+.message small {
+  font-size: 11px;
+  color: #786952;
+}
+.message p span {
+  animation: reply-in 0.25s backwards;
+}
+@keyframes reply-in {
+  from {
+    opacity: 0;
+  }
+}
+.assistant .message details {
+  margin: 5px 0;
+  padding: 0;
+  background: transparent;
+  font-size: 13px;
+}
+.assistant .message summary {
+  font-size: 13px;
+}
+.assistant .prompts {
+  overflow: auto;
+  max-height: min(210px, 29dvh);
+  flex-shrink: 0;
+}
+.assistant .prompts button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fffefa;
+  color: #284f45;
+  width: 100%;
+  font-size: 14px;
+  text-align: left;
+}
+.prompts button svg {
+  flex: none;
+}
+.assistant form {
+  background: white;
+  flex: none;
+  margin: 9px 0 6px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 17px;
+  box-shadow: 0 3px 12px #2a220c0b;
+}
+.assistant form button {
+  border-radius: 50%;
+  background: #244f43;
+}
+#chat .assistant form,
+.record-conversation .assistant form {
+  margin-top: auto;
+}
+#chat .prompts,
+.record-conversation .prompts {
+  margin-bottom: 8px;
+}
+.assistant .caution {
+  font-size: 11px;
+  flex: none;
+}
+@media (max-width: 720px) {
+  #chat:not([hidden]) {
+    padding: 16px;
+  }
+  .assistant .roles button {
+    font-size: 12px;
+  }
+  .assistant form input {
+    font-size: 16px;
+  }
+}
+@media (max-height: 680px) {
+  .assistant .caution {
+    display: none;
+  }
+  .assistant .roles {
+    margin-top: 5px;
+  }
+  .record-conversation .assistant .prompts {
+    max-height: 120px;
+    flex-shrink: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message p span {
+    animation: none;
+  }
+}
+.subject-location {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: reply-in 0.55s 0.42s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .subject-location {
+    animation: none;
+  }
+}

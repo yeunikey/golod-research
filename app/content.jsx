@@ -7,6 +7,9 @@ import { Assistant, Portrait } from "./guide";
 import { Icon } from "./icons";
 import { layers, colors, routeOrder } from "../map.mjs";
 import photos from "../photos.json";
+import { Exhibit, ExhibitLink } from "./exhibit";
+import sculptures from "../sculptures.json";
+import sources from "../photo-sources.json";
 import events from "../timeline.json";
 const number = (n) => n.toLocaleString("ru-RU");
 const migration = places
@@ -55,7 +58,10 @@ function PhotoLink({ index, caption, large }) {
       <img src={src} alt={name} />
       <span>
         {name}
-        <small>{caption || "Открыть фотографию"}</small>
+        <small>
+          {caption ||
+            (sculptures[index] ? "Фото и 3D-модель" : "Открыть фотографию")}
+        </small>
       </span>
       <b>↗</b>
     </a>
@@ -283,6 +289,7 @@ function Point({ id, share }) {
           <a href="#about">Список источников ↗</a>
         </details>
         <h4>Связанные материалы</h4>
+        <ExhibitLink id={k === 3 ? (id === 29 ? 8 : 9) : k === 2 ? 11 : 4} />
         <div className="record-links">
           {related.map((i) => (
             <a className="related" key={i} href={"#point" + i}>
@@ -317,6 +324,15 @@ function Gallery() {
         местом хранения приведена архивная ссылка или подпись из рабочего
         документа.
       </p>
+      <h3>Из снимка в 3D</h3>
+      <p>
+        Сравните архивный кадр с объёмной моделью отдельной фигуры или предмета.
+      </p>
+      <div className="gallery">
+        {Object.keys(sculptures).map((key) => (
+          <PhotoLink key={key} index={+key} large />
+        ))}
+      </div>
       <h3>Павлодарский район</h3>
       {documents.map((doc, i) => (
         <a className="note" key={i} href={"#doc" + i}>
@@ -325,9 +341,23 @@ function Gallery() {
       ))}
       <h3>Фотографии и страницы издания</h3>
       <div className="gallery">
-        {[4, 0, 1, 2, 7, 6].map((i) => (
-          <PhotoLink key={i} index={i} large />
-        ))}
+        {[0, 1, 2, 7, 6]
+          .filter((i) => !sculptures[i])
+          .map((i) => (
+            <PhotoLink key={i} index={i} large />
+          ))}
+      </div>
+      <h3>Жизнь и труд в Казахстане</h3>
+      <p>
+        Снимки 1927 и 1930-х годов показывают быт и строительство Турксиба. По
+        ним нельзя судить о судьбе конкретных людей во время голода.
+      </p>
+      <div className="gallery">
+        {Object.keys(sources)
+          .filter((k) => !sculptures[k])
+          .map((k) => (
+            <PhotoLink key={k} index={+k} large />
+          ))}
       </div>
       <details>
         <summary>Фотографии с тяжёлыми сценами</summary>
@@ -345,7 +375,12 @@ function Photograph({ id }) {
       <h2>{title}</h2>
       <img className="original" src={src} alt={title} />
       <p>{caption}</p>
-      {id < 5 && <a href={"#scene" + id}>3D-реконструкция ↗</a>}
+      {sources[id] && (
+        <a href={sources[id]} target="_blank" rel="noreferrer">
+          Описание на Wikimedia Commons ↗
+        </a>
+      )}
+      {id < 5 && <a href={"#scene" + id}>Рельеф снимка ↗</a>}
       {id === 6 && [0, 1, 2].map((i) => <PhotoLink key={i} index={i} />)}
       {[3, 4, 7].includes(id) && (
         <a href={"#point" + { 3: 30, 4: 31, 7: 28 }[id]}>
@@ -425,7 +460,8 @@ function Scene({ id }) {
   }
   return (
     <>
-      <small>ByteDance · Depth Anything 3</small>
+      <a href={"#model" + (sculptures[id] ? id : 4)}>← Объёмные модели</a>
+      <small>Рельеф снимка · ByteDance Depth Anything 3</small>
       <h2>{upload ? "Ваш снимок" : photos[id][0]}</h2>
       <div className="viewer">
         <canvas ref={canvas} aria-label="Объёмная реконструкция" />
@@ -622,9 +658,12 @@ function About() {
       <h3>Оцифровка и реконструкция</h3>
       <p>
         В статье описаны отбор фотографий, анализ источников и создание
-        трёхмерных сцен. Здесь для пяти кадров применена Depth Anything 3 Base.
-        Гид использует локальный Qwen3-4B и поиск E5 по фрагментам документов.
-        Историк, архивист и демограф — три режима одной модели.
+        трёхмерных сцен. Для отдельных фигур и предметов мы вручную выделили
+        силуэт и получили объёмную модель с помощью Tencent Hunyuan3D 2 mini.
+        Детали за пределами видимой стороны предположительны. Для рельефов пяти
+        полных кадров применена Depth Anything 3 Base. Гид использует локальный
+        Qwen3-4B и поиск E5 по фрагментам документов. Историк, архивист и
+        демограф — три режима одной модели.
       </p>
       <p>
         Во время показа Qwen составляет рассказ из проверенных фраз каждой
@@ -736,10 +775,11 @@ export function Sheet({ page, point, close, share }) {
     };
   }, []);
   const photo = page === "60" ? 6 : page === "65" ? 7 : Number(page.slice(5));
+  const exhibit = /^(model|photo)\d+$/.test(page) && sculptures[photo];
   return (
     <dialog
       id="sheet"
-      className={point >= 0 ? "info" : ""}
+      className={point >= 0 ? "info" : exhibit ? "showcase" : ""}
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
@@ -771,9 +811,11 @@ export function Sheet({ page, point, close, share }) {
         <Gallery />
       ) : page === "time" ? (
         <History />
+      ) : exhibit ? (
+        <Exhibit id={photo} auto={page.startsWith("model")} />
       ) : /^scene[0-4]$/.test(page) ? (
         <Scene id={photo} />
-      ) : photos[photo] && /^(photo\d|60|65)$/.test(page) ? (
+      ) : photos[photo] && /^(photo\d+|60|65)$/.test(page) ? (
         <Photograph id={photo} />
       ) : (
         <About />

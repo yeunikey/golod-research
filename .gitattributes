@@ -6,3 +6,5 @@
 *.png binary
 *.webp binary
 *.jpeg binary
+*.glb binary
+*.jpg binary

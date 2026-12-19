@@ -51,7 +51,10 @@ export function arrangePrints(
   const width = right - left,
     height = bottom - top;
   const compact =
-    mobile || width < 495 || height < 380 || (story && width < 830);
+    mobile ||
+    width < 495 ||
+    height < 380 ||
+    (story && (width < 830 || (height < 550 && width < 960)));
   const tiny = height < 145;
   const target = sites.find((p) => p.primary);
   const corridors = [];
