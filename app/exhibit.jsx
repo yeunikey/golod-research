@@ -399,23 +399,12 @@ export function Exhibit({ id, auto }) {
           {!file && (
             <>
               <p>{caption}</p>
-              {sources[id] && (
-                <a href={sources[id]} target="_blank" rel="noreferrer">
-                  Описание на Wikimedia Commons ↗
-                </a>
-              )}
+
               {sources[id] && (
                 <small>Контекст эпохи. Снимок не документирует голод.</small>
               )}
               {id === 4 && (
                 <>
-                  <a
-                    href="https://e-history.kz/ru/news/show/50001937"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Атрибуция снимка ↗
-                  </a>
                   <a href="#point31">Павлодар на карте →</a>
                 </>
               )}

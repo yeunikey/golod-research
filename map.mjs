@@ -138,16 +138,15 @@ export function mountMap(root, onRoute) {
   const pointer = new Map();
   const coordinates = ([a, b]) => [v.x + a * v.d, v.y + b * v.d];
   function home(migration) {
-    const side = w > 950 && !opts.fold ? (w <= 1100 ? 315 : 351) : 0;
     const top = w < 951 ? 102 : 74,
       bottom = w < 951 ? 144 : 119;
     const d = Math.min(
-      (w - side) / (migration ? 61 : 47),
+      w / (migration ? 61 : 47),
       Math.max(h * 0.51, h - top - bottom) / (migration ? 30 : 25),
     );
     const [x, y] = world([migration ? 62 : 67, migration ? 47.2 : 48.3]);
     return border(
-      { d, x: (side + w) / 2 - x * d, y: (h + top - bottom) / 2 - y * d },
+      { d, x: w / 2 - x * d, y: (h + top - bottom) / 2 - y * d },
       w,
       h,
     );
@@ -158,13 +157,8 @@ export function mountMap(root, onRoute) {
         pos: [a, b],
         span,
       } = opts.land;
-      const side = w > 950 && !opts.fold ? (w <= 1100 ? 315 : 351) : 0;
-      const d = Math.min((w - side) / span, (h - 145) / (span * 0.54), 155);
-      return border(
-        { x: (side + w) / 2 - a * d, y: h * 0.48 - b * d, d },
-        w,
-        h,
-      );
+      const d = Math.min(w / span, (h - 145) / (span * 0.54), 155);
+      return border({ x: w / 2 - a * d, y: h * 0.48 - b * d, d }, w, h);
     }
     if (!year) return home(opts.active.includes(1));
     if (year === 1930) {
@@ -192,10 +186,7 @@ export function mountMap(root, onRoute) {
           h,
         );
       }
-      const left =
-        (opts.fold ? 24 : w < 1101 ? 320 : 370) +
-        (root.querySelector(".story")?.offsetWidth || 320) +
-        26;
+      const left = 24 + (root.querySelector(".story")?.offsetWidth || 320) + 26;
       const d = Math.min((w - left - 25) / 61, (h - 188) / 29);
       return border(
         { d, x: (w + left - 25) / 2 - a * d, y: h * 0.465 - b * d },
@@ -204,13 +195,9 @@ export function mountMap(root, onRoute) {
       );
     }
     const { id, span } = chapters[year - 1925];
-    const [a, b] = points[id],
-      side = w > 950 && !opts.fold ? (w <= 1100 ? 310 : 350) : 0;
+    const [a, b] = points[id];
     const small = w <= 950;
-    const d = Math.min(
-      (w - side) / span,
-      Math.max(310, h - 130) / (span * 0.51),
-    );
+    const d = Math.min(w / span, Math.max(310, h - 130) / (span * 0.51));
     const [dx, dy] = [
       [0.67, 0.56],
       [0.38, 0.46],
@@ -228,10 +215,7 @@ export function mountMap(root, onRoute) {
       const east = points[year === 1929 ? 28 : 17][0];
       const south = points[year === 1929 ? 19 : 17][1];
       const caption = root.querySelector(".story")?.offsetWidth || 320;
-      const anchor = Math.max(
-        side + (w - side) * 0.48,
-        (opts.fold ? 24 : side + 14) + caption + 61,
-      );
+      const anchor = Math.max(w * 0.48, 24 + caption + 61);
       const right = w - (root.querySelector("#guide")?.offsetWidth || 0) - 70;
       const top = h * 0.34;
       const zoom = Math.min(d, (h - top - 130) / (south - b));
@@ -241,7 +225,7 @@ export function mountMap(root, onRoute) {
       );
       return border({ x: anchor - a * fit, y: top - b * fit, d: fit }, w, h);
     }
-    const x = small ? w * (0.5 + (dx - 0.5) * 0.55) : side + (w - side) * dx;
+    const x = small ? w * (0.5 + (dx - 0.5) * 0.55) : w * dx;
     const y = small ? h * (0.36 + (dy - 0.5) * 0.4) : h * dy;
     return border({ x: x - a * d, y: y - b * d, d }, w, h);
   }
@@ -265,7 +249,7 @@ export function mountMap(root, onRoute) {
     const [a, b] = points[chapter.id];
     const x = pose.x + a * pose.d,
       y = pose.y + b * pose.d;
-    const minLeft = opts.fold ? 24 : w < 1101 ? 320 : 370;
+    const minLeft = 24;
     const pw = panel.offsetWidth,
       ph = panel.offsetHeight;
     const right = opts.year === 1926 || opts.year === 1932;
@@ -433,7 +417,7 @@ export function mountMap(root, onRoute) {
     base.style.transform =
       "translate3d(" + v.x + "px," + v.y + "px,0) scale(" + v.d / 30 + ")";
     heatmap.move(v);
-    landscape.move(v, w, h, opts.art);
+    landscape.move(v, w, h, true);
     const blocked = [...printBoxes];
     for (const rect of [guideBox, qrBox]) {
       if (rect?.width)
@@ -538,13 +522,7 @@ export function mountMap(root, onRoute) {
       w,
       mobile ? 238 : h / 2 + 65,
     ]);
-    if (!mobile && !opts.fold)
-      blocked.push([
-        0,
-        0,
-        w <= 1100 ? 290 : 320,
-        root.querySelector("aside").offsetHeight + 20,
-      ]);
+
     for (const { pos, i, t, el, min, angle } of captions) {
       const focal = !!opts.land && t.includes(opts.land.name);
       el.classList.toggle("focal", focal);
@@ -799,7 +777,7 @@ export function mountMap(root, onRoute) {
         drawTour();
       } else if (opts.playing) replay();
     }
-    if (selected >= 0 && (old !== selected || prev?.fold !== opts.fold)) {
+    if (selected >= 0 && old !== selected) {
       if (old < 0) previous = v;
       focus(selected);
     } else if (prev?.year !== opts.year || prev?.land !== opts.land) {
@@ -818,7 +796,6 @@ export function mountMap(root, onRoute) {
       paint();
     } else if (
       !prev ||
-      prev.fold !== opts.fold ||
       prev.active.includes(1) !== opts.active.includes(1) ||
       prev.playing !== opts.playing ||
       prev.speed !== opts.speed

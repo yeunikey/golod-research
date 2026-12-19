@@ -172,7 +172,7 @@ main {
     --guide-width: min(27dvh, 19vw);
   }
   .dated .chapter {
-    padding: 13px 16px 8px;
+    padding: 13px 16px 14px;
   }
   .dated .chapter h3 {
     margin-top: 8px;
@@ -343,44 +343,6 @@ dialog.info {
 }
 .record-body .action:hover {
   background: #e9efea;
-}
-.record-body .source {
-  margin: 20px 0;
-  border-radius: 12px;
-  padding: 14px;
-  background: #f6f1e6;
-}
-.record-body .source summary {
-  color: #2e4940;
-  font-size: 14px;
-  display: grid;
-  gap: 10px;
-  grid-template-columns: auto 1fr auto;
-  font-weight: 600;
-  align-items: center;
-  list-style: none;
-}
-.source summary::-webkit-details-marker {
-  display: none;
-}
-.source summary svg:first-child {
-  align-self: start;
-}
-.source summary svg:last-child {
-  transition: transform 0.2s;
-}
-.source[open] summary svg:last-child {
-  transform: rotate(90deg);
-}
-.source .citation {
-  display: block;
-  border: none;
-  padding: 0;
-  color: #675f52;
-  margin: 4px 0 0;
-  font-weight: 400;
-  font-size: 13px;
-  line-height: 1.4;
 }
 .record-links {
   display: grid;
@@ -600,7 +562,7 @@ dialog.info {
   .dated:not(.playing) #zoom {
     display: none;
   }
-  .fold:not(.playing) #guide {
+  .layers-open:not(.playing) #guide {
     display: none;
   }
   dialog.info {

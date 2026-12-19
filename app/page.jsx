@@ -191,14 +191,10 @@ function Chapter({ year, count, playing, narrator, change, routeNote }) {
                 : "#" + (scene.detail || "point" + scene.id)
             }
           >
-            {year === 1930 ? "Данные о миграции" : "Подробнее"}{" "}
+            Подробнее
             <Icon name="arrow" />
           </a>
-          {scene.href && (
-            <a href={scene.href} target="_blank" rel="noreferrer">
-              Источник <Icon name="link" size={13} />
-            </a>
-          )}
+
           <span />
           {year > 1925 && (
             <button
@@ -307,7 +303,7 @@ export default function Atlas() {
     [query, setQuery] = useState(""),
     [active, setActive] = useState([0, 1, 3, 4]),
     [year, setYear] = useState(0),
-    [fold, setFold] = useState(false),
+    [layersOpen, setLayersOpen] = useState(false),
     [playing, setPlaying] = useState(false),
     [link, setLink] = useState("");
   const returnTo = useRef(""),
@@ -315,7 +311,7 @@ export default function Atlas() {
     camera = useRef(null);
   const [speed, setSpeed] = useState(1),
     [explicit, setExplicit] = useState(false);
-  const [art, setArt] = useState(true);
+
   const [origin, setOrigin] = useState("");
   useEffect(() => {
     const here = location.origin + "/";
@@ -331,14 +327,37 @@ export default function Atlas() {
   const land = landscapes.find((item) => item.key === page);
   const enabled =
     !explicit && year >= 1929 && year <= 1931 ? [...active, 2] : active;
-  const compact = playing || fold;
+  useEffect(() => {
+    if (!layersOpen) return;
+    const dismiss = (event) => {
+      if (event.type === "keydown" && event.key !== "Escape") return;
+      if (
+        event.type === "pointerdown" &&
+        event.target.closest("#toggle,#layer-panel")
+      )
+        return;
+      setLayersOpen(false);
+      setQuery("");
+      if (event.type === "keydown")
+        root.current.querySelector("#toggle")?.focus();
+    };
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, [layersOpen]);
 
   const point =
     /^point\d+$/.test(page) && places[+page.slice(5)] ? +page.slice(5) : -1;
   const change = (n, auto = false) => {
     returnTo.current = "";
-    if (n === 1930 && !auto && innerWidth > 950) setFold(true);
-    if (!auto) setPlaying(false);
+    setLayersOpen(false);
+    if (!auto) {
+      setPlaying(false);
+      setQuery("");
+    }
     setYear(n);
     setPage("");
     window.history.replaceState(
@@ -357,7 +376,7 @@ export default function Atlas() {
   const togglePlay = () => {
     if (!playing && (!year || narrator.ended)) change(1925, true);
     else if (!playing && page) change(year, true);
-    if (playing) setFold(innerWidth > 950);
+    setLayersOpen(false);
     setPlaying(!playing);
   };
   const close = () => {
@@ -374,10 +393,10 @@ export default function Atlas() {
       )
         returnTo.current = new URL(event.oldURL).hash.slice(1);
       if (!/^(photo|scene|model)\d+$/.test(key)) returnTo.current = "";
+      setLayersOpen(false);
       if (key === "watch") {
         setActive([0, 1, 3, 4]);
         setExplicit(false);
-        setFold(false);
         setPlaying(true);
         setQuery("");
         setLink("");
@@ -386,8 +405,6 @@ export default function Atlas() {
       }
       setPage(y ? "" : key);
       if (y || !key) setYear(y);
-      if (y === 1930 && innerWidth > 950) setFold(true);
-      if (innerWidth <= 950) setFold(false);
       setPlaying(false);
       setQuery("");
       setLink("");
@@ -405,22 +422,15 @@ export default function Atlas() {
       camera.current.update({
         active: land ? [] : enabled,
         land,
-        art,
         year: land ? 0 : year,
         point,
-        fold: compact,
         playing,
         speed,
       }),
-    [active, year, point, compact, playing, speed, explicit, page, art],
+    [active, year, point, playing, speed, explicit, page],
   );
   useEffect(() => {
-    const pause = () => {
-      if (playing) {
-        setFold(innerWidth > 950);
-        setPlaying(false);
-      }
-    };
+    const pause = () => setPlaying(false);
     const key = (e) => {
       if (e.target.matches("input,textarea,button,a") || page || link) return;
       if (e.key === " ") {
@@ -443,7 +453,6 @@ export default function Atlas() {
   const slug = playing ? "watch" : page || (year ? "year" + year : "");
   const address = origin && origin + (slug ? "#" + slug : "");
   const pausePlayback = () => {
-    if (playing) setFold(innerWidth > 950);
     setPlaying(false);
   };
   const share = () => {
@@ -464,12 +473,13 @@ export default function Atlas() {
     <main
       ref={root}
       className={
-        (compact ? "fold " : "") +
+        (layersOpen ? "layers-open " : "") +
         (playing ? "playing " : "") +
         (point >= 0 ? "place-open " : "") +
         (land ? "land-view" : year ? "dated" : "")
       }
     >
+      <h1 className="sr-title">Ашаршылық · Голод в Казахстане, 1930–1933</h1>
       <audio ref={narrator.player} preload="auto" hidden />
       <div className="surface" aria-label="Карта Казахстана">
         <div className="terrain">
@@ -520,171 +530,85 @@ export default function Atlas() {
         ))}
       </nav>
       <QuickCode link={address} open={share} />
-      <aside>
-        <div className="search">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+      {!land && (
+        <>
+          <button
+            id="toggle"
+            aria-expanded={layersOpen}
+            aria-controls="layer-panel"
+            onClick={() => {
+              setLayersOpen(!layersOpen);
+              setQuery("");
+            }}
           >
-            <circle cx="10" cy="10" r="7" />
-            <path d="M15 15l6 6" />
-          </svg>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Поиск мест и событий"
-          />
-        </div>
-        {query && (
-          <div className="results">
-            {places.map((a, i) =>
-              clean(
-                a.title + " " + a.label + " " + layers[a.k] + " " + a.date,
-              ).includes(clean(query.trim())) ? (
-                <a key={i} href={"#point" + i} onClick={() => setQuery("")}>
-                  {a.label}
-                  <small>
-                    {layers[a.k]} · {a.date}
-                  </small>
-                </a>
-              ) : null,
-            )}
-            {landscapes
-              .filter((item) => clean(item.name).includes(clean(query.trim())))
-              .map((item) => (
-                <a
-                  key={item.key}
-                  href={"#" + item.key}
-                  onClick={() => setQuery("")}
-                >
-                  {item.name}
-                  <small>Ландшафт</small>
-                </a>
-              ))}
-          </div>
-        )}
-        <h1>Ашаршылық</h1>
-        <div className="subtitle">Голод в Казахстане, 1930–1933</div>
-        <a className="watch" href="#watch">
-          <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M2 0L14 7 2 14Z" fill="currentColor" />
-          </svg>
-          Хронология с гидом <span>1:23</span>
-        </a>
-        {!land && (
-          <div id="layers">
-            {layers.map((name, i) => (
-              <label key={i} style={{ "--order": i }}>
-                <i style={{ "--c": colors[i] }} />
-                {name}
-                <input
-                  type="checkbox"
-                  checked={enabled.includes(i)}
-                  onChange={() => {
-                    setPlaying(false);
-                    setExplicit(true);
-                    setActive(
-                      enabled.includes(i)
-                        ? enabled.filter((n) => n !== i)
-                        : [...enabled, i],
-                    );
-                    if (point >= 0) close();
-                  }}
-                />
-              </label>
-            ))}
-          </div>
-        )}
-        {migration && (
-          <div className="legend">
-            <a href="#migration">
-              <b>Куда уезжали в 1930–1931 годах ↗</b>
-            </a>
-            <div>
-              <i />
-              Чем толще линия, тем больше хозяйств.
+            <Icon name="layers" size={18} />
+            Слои
+            <Icon name="down" size={15} />
+          </button>
+          <aside id="layer-panel" aria-label="Слои карты" hidden={!layersOpen}>
+            <div className="search">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15 15l6 6" />
+              </svg>
+              <input
+                type="search"
+                aria-label="Поиск мест и событий"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Поиск мест и событий"
+              />
             </div>
-            Направления показаны условно.
-          </div>
-        )}
-        <div className="map-kind" role="group" aria-label="Оформление карты">
-          <button aria-pressed={art} onClick={() => setArt(true)}>
-            <svg
-              viewBox="0 0 24 18"
-              width="21"
-              height="17"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.55"
-              aria-hidden="true"
-            >
-              <path d="M1 16 10 2l5 8 3-4 5 10ZM6 9l3-1 2 2 2-3M15 10l3 6M2 16h20" />
-            </svg>
-            Гравюра
-          </button>
-          <button aria-pressed={!art} onClick={() => setArt(false)}>
-            <svg
-              viewBox="0 0 24 20"
-              width="21"
-              height="17"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.55"
-              aria-hidden="true"
-            >
-              <path d="M1 7 12 1l11 6-11 6ZM1 11l11 6 11-6" />
-            </svg>
-            Рельеф
-          </button>
-        </div>
-        {land ? (
-          <>
-            <button className="land-link" onClick={() => change(year)}>
-              ← Вернуться к событиям
-            </button>
-            <p>
-              Горы отмечены по перепадам высот. Рисунки трав, деревьев и дюн
-              обозначают природные зоны. Приближайте карту, чтобы увидеть больше
-              деталей.
-            </p>
-            <p>Берег Арала показан по данным конца 1950-х годов.</p>
-          </>
-        ) : (
-          <>
-            <a className="land-link" href="#landscape">
-              Только ландшафт <span>→</span>
-            </a>
-            <p>
-              Цвет объединяет близкие события одной темы. Насыщенность не
-              указывает на число жертв. Арал показан по контуру конца 1950-х.
-            </p>
-          </>
-        )}
-        {!year && point < 0 && !land && (
-          <a className="plate" href="#model4">
-            <img src="/image2.png" alt="Возвращение" />
-            <span>
-              Возвращение<small>Снимок Д. Багаева в 3D</small>
-            </span>
-            ›
-          </a>
-        )}
-      </aside>
-      <button
-        id="toggle"
-        aria-label="Слои карты"
-        onClick={() => {
-          setPlaying(false);
-          setFold(playing ? false : !fold);
-        }}
-      >
-        ‹
-      </button>
+            {query.trim() && (
+              <div className="results">
+                {places.map((a, i) =>
+                  clean(
+                    a.title + " " + a.label + " " + layers[a.k] + " " + a.date,
+                  ).includes(clean(query.trim())) ? (
+                    <a key={i} href={"#point" + i} onClick={() => setQuery("")}>
+                      {a.label}
+                      <small>
+                        {layers[a.k]} · {a.date}
+                      </small>
+                    </a>
+                  ) : null,
+                )}
+              </div>
+            )}
+            {!query.trim() && (
+              <div id="layers">
+                {layers.map((name, i) => (
+                  <label key={i} style={{ "--order": i }}>
+                    <i style={{ "--c": colors[i] }} />
+                    {name}
+                    <input
+                      type="checkbox"
+                      checked={enabled.includes(i)}
+                      onChange={() => {
+                        setPlaying(false);
+                        setExplicit(true);
+                        setActive(
+                          enabled.includes(i)
+                            ? enabled.filter((n) => n !== i)
+                            : [...enabled, i],
+                        );
+                        if (point >= 0) close();
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+          </aside>
+        </>
+      )}
       <div id="zoom">
         {[1, -1, 0].map((n, i) => (
           <button

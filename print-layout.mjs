@@ -19,14 +19,7 @@ export function arrangePrints(
   const landscape = widePhone && !!story;
   const sideSheet = point >= 0 && (!mobile || widePhone);
   const sheet = root.querySelector("#sheet.info");
-  const side = root.querySelector("aside");
-  const left = landscape
-    ? story[2] + 12
-    : mobile
-      ? 12
-      : side?.offsetWidth
-        ? side.offsetWidth + 41
-        : 23;
+  const left = landscape ? story[2] + 12 : mobile ? 12 : 23;
   const right =
     w -
     (sideSheet

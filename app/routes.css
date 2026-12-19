@@ -51,16 +51,12 @@
 .replay-routes:hover {
   background: #cadcd7;
 }
-@media (min-width: 951px) {
-  .fold:has(.chapter .route-note) #toggle {
-    top: 18px;
-  }
-}
+
 .chapter .route-note {
   margin-top: 12px;
 }
 .chapter .route-note + .chapterTools {
-  margin-top: 3px;
+  margin-top: 12px;
 }
 main > .route-note {
   position: absolute;
@@ -82,9 +78,6 @@ main > .route-note {
 .pin.type1.arriving b {
   background: #173c4a;
   box-shadow: 0 0 12px 5px #fff9e5c9;
-}
-.legend a:hover {
-  text-decoration: underline;
 }
 .destinations {
   color: #273932;
@@ -132,7 +125,7 @@ main > .route-note {
     transform: none;
     width: min(310px, 100vw - var(--guide-width) - 32px);
   }
-  main.fold > .route-note {
+  main.layers-open > .route-note {
     display: none;
   }
   .chapter .route-note {

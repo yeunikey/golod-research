@@ -44,11 +44,9 @@ h1,
     padding-inline: clamp(3px, 1.2vw, 11px);
   }
   .chapterTools a {
-    font-size: 12px;
+    font-size: 13px;
   }
-  .chapterTools a + a {
-    margin-left: 0;
-  }
+
   .speech {
     font-size: clamp(13px, 3.8vw, 15px);
   }
@@ -57,12 +55,10 @@ h1,
   .chapterTools {
     gap: 4px;
   }
-  .chapterTools a + a svg {
-    display: none;
-  }
+
   .chapterTools button {
-    width: 29px;
-    height: 29px;
+    width: 35px;
+    height: 35px;
   }
   .dateline {
     gap: 7px;
@@ -228,7 +224,6 @@ h1,
   #share {
     animation: veil 0.42s ease-out backwards;
   }
-  .legend,
   .yearNote,
   .results a,
   .guide-cta {
@@ -246,8 +241,7 @@ h1,
   nav a,
   .land-rail a,
   .roles button,
-  .record-tabs button,
-  .map-kind button {
+  .record-tabs button {
     transition:
       color 0.24s,
       background 0.24s,
@@ -264,7 +258,6 @@ h1,
   .assistant form:focus-within {
     box-shadow: 0 0 0 3px #24584823;
   }
-  .map-kind button[aria-pressed="true"] svg,
   .voice svg,
   .play svg {
     animation: turn 0.38s var(--spring);
@@ -323,9 +316,7 @@ h1,
   .chapter {
     animation: chapter-in 0.55s var(--settle) 0.12s both;
   }
-  .chapter:before {
-    animation: landscape-in 1.25s var(--settle) 0.15s backwards;
-  }
+
   .dateline b i {
     animation: numeral 0.56s var(--settle) calc(0.14s + 56ms * var(--digit))
       backwards;
@@ -340,7 +331,7 @@ h1,
     animation: ink-in 0.48s var(--settle) 0.46s backwards;
   }
   .chapterTools {
-    animation: ink-in 0.42s var(--settle) 0.5s backwards;
+    animation: ink-in 0.28s var(--settle) 0.15s backwards;
   }
   .voice {
     animation: stamp 0.5s var(--spring) 0.32s backwards;
@@ -356,8 +347,7 @@ h1,
   .dated:not(.place-open) .paper img {
     animation-delay: calc(0.88s + 0.2s * var(--order));
   }
-  .paper:after,
-  .watch:after {
+  .paper:after {
     content: "";
     position: absolute;
     inset: 0;
@@ -370,12 +360,7 @@ h1,
     );
     translate: -120% 0;
   }
-  .watch {
-    position: relative;
-    overflow: hidden;
-  }
-  .paper:hover:after,
-  .watch:hover:after {
+  .paper:hover:after {
     animation: reflex 0.85s ease-out;
   }
   .print-model {
@@ -500,8 +485,7 @@ h1,
   .chapterTools a svg,
   .related svg,
   .prompts svg,
-  .guide-cta svg,
-  .watch svg {
+  .guide-cta svg {
     transition: translate 0.26s var(--settle);
   }
   :is(
@@ -537,7 +521,7 @@ h1,
     ):hover {
       scale: 1.055;
     }
-    :is(.chapterTools a, .related, .watch):hover svg {
+    :is(.chapterTools a, .related):hover svg {
       translate: 3px 0;
     }
     .prompts button:hover svg {

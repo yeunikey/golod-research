@@ -152,12 +152,35 @@ try {
     await page.locator("#zoom button").last().click();
     await waitHome();
     assert(Math.abs((await zoom()) - start) < 0.001);
-    if (small) await click("#toggle");
-    await page.locator(".map-kind button").nth(1).click();
-    await page.waitForSelector(".landscape[data-mode=terrain]");
-    await click(".map-kind button");
-    await page.waitForSelector(".landscape[data-mode=art]");
-    await click("a.land-link");
+    assert.equal(await page.locator(".map-kind, .land-link").count(), 0);
+    assert.equal(await page.isVisible("#layer-panel"), false);
+    await page.waitForFunction(
+      (z) =>
+        new DOMMatrix(
+          getComputedStyle(document.querySelector(".base")).transform,
+        ).a === z,
+      start,
+    );
+    const pose = () =>
+      page.locator(".base").evaluate((e) => getComputedStyle(e).transform);
+    const beforeLayers = await pose();
+    await click("#toggle");
+    assert.equal(await page.locator("#layers label:visible").count(), 5);
+    await page
+      .locator("#toggle")
+      .evaluate((el) =>
+        Promise.all(el.getAnimations().map((anim) => anim.finished)),
+      );
+    assert.equal(await pose(), beforeLayers);
+    assert.equal(
+      await page
+        .locator("#toggle")
+        .evaluate((e) => getComputedStyle(e).backgroundColor),
+      "rgb(35, 75, 64)",
+    );
+    await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#layer-panel"), false);
+    await page.goto(base + "#landscape");
     await page.waitForSelector(".land-rail");
     assert.equal(await count(), 0);
     assert.equal(await page.locator(".flows g").count(), 0);
@@ -188,10 +211,10 @@ try {
     await page.waitForSelector(".pin b");
     await waitHome();
     assert(Math.abs((await zoom()) - start) < 0.001);
-    if (small) await click("#toggle");
+    await click("#toggle");
     log(
       width,
-      "engraving, terrain, physical atlas, Altai QR and return to events passed",
+      "engraving, collapsed layers, physical atlas, Altai QR and return to events passed",
     );
     await page.locator("label").nth(2).click();
     assert.equal(await count(), 32);
@@ -237,6 +260,16 @@ try {
     await click('[data-y="1932"]');
     assert.equal(await count(), 6);
     assert.equal(await page.locator(".flows g").count(), 0);
+    const detail = page.locator(".chapterTools a");
+    assert.equal(await detail.innerText(), "Подробнее");
+    assert.equal(await detail.getAttribute("href"), "#point2");
+    assert(
+      await detail.evaluate(
+        (a) =>
+          getComputedStyle(a).backgroundColor !== "rgba(0, 0, 0, 0)" &&
+          parseFloat(getComputedStyle(a).borderRadius) >= 10,
+      ),
+    );
     await shot("year");
     await sleep(900);
     assert.equal(await page.locator(".prints .paper").count(), 2);
@@ -308,7 +341,7 @@ try {
     );
     await visit("point31");
     await click(".note");
-    await page.waitForSelector("#sheet article, #sheet blockquote");
+    await page.waitForSelector("#sheet .assistant");
     assert.match(await page.innerText("#sheet"), /200 человек/);
     await qr("doc0");
     await page.locator("#sheet .roles button").nth(1).click();
@@ -394,7 +427,10 @@ try {
         await visit("point" + i);
         assert.equal(await page.innerText("#sheet h2"), places[i].label);
         assert.equal(await page.locator(".info .roles button").count(), 3);
-        assert(await page.isVisible(".info .citation"));
+        assert.equal(
+          await page.locator(".info .citation, .info .source").count(),
+          0,
+        );
       }
     }
     await close();

@@ -90,7 +90,7 @@ function StatsTable({ id }) {
         величины нельзя складывать.
       </p>
       <p>
-        Отдельная демографическая оценка [2] относится к людям. Из 1 130 000
+        Отдельная демографическая оценка относится к людям. Из 1 130 000
         уехавших 454 000 вернулись, 676 000 не вернулись. Последняя цифра не
         показывает число погибших.
       </p>
@@ -135,8 +135,8 @@ function Destinations() {
         пункта назначения для этой группы.
       </p>
       <small>
-        Источник [3] · Учёт неполный. Единица учёта — хозяйство. Линии
-        показывают направления. Порядок показа условный.
+        Учёт неполный. Единица учёта — хозяйство. Линии показывают направления.
+        Порядок показа условный.
       </small>
     </div>
   );
@@ -145,8 +145,7 @@ function Point({ id, share }) {
   const [guide, setGuide] = useState(false);
   const [busy, setBusy] = useState(false);
   const item = places[id],
-    { k, label, title, date, src, summary } = item;
-  const table = k === 0 ? archive.tables[2][id + 1] : null;
+    { k, label, title, date, summary } = item;
   const related =
     k === 1
       ? [31, 7]
@@ -155,7 +154,6 @@ function Point({ id, share }) {
         : k === 3
           ? [28, 29, 21].filter((i) => i !== id)
           : [30, 31, 2].filter((i) => i !== id).slice(0, 2);
-  const source = table ? archive.p[90 + Number(table[4][1])] : null;
   return (
     <div
       style={{ "--accent": colors[k] }}
@@ -257,37 +255,6 @@ function Point({ id, share }) {
           </>
         )}
         {k === 1 && <StatsTable id={id} />}
-        <details className="source">
-          <summary>
-            <Icon name="archive" size={19} />
-            <span>
-              Источник<span className="citation">{src}</span>
-            </span>
-            <Icon name="next" />
-          </summary>
-          {source && <p>{source}</p>}
-          {k === 0 && (
-            <p>
-              {table[1]} · {table[3]}
-            </p>
-          )}
-          {k === 1 ? (
-            <p>{archive.p[62]}</p>
-          ) : (
-            <p lang="kk">
-              {k === 0
-                ? table[2]
-                : k === 2
-                  ? archive.tables[3][id - 17][2] + " · " + archive.p[76]
-                  : id === 28
-                    ? archive.p[54] + " " + archive.p[58]
-                    : id === 29
-                      ? archive.p[46]
-                      : archive.p[id === 30 ? 80 : 83]}
-            </p>
-          )}
-          <a href="#about">Список источников ↗</a>
-        </details>
         <h4>Связанные материалы</h4>
         <ExhibitLink id={k === 3 ? (id === 29 ? 8 : 9) : k === 2 ? 11 : 4} />
         <div className="record-links">
@@ -375,11 +342,7 @@ function Photograph({ id }) {
       <h2>{title}</h2>
       <img className="original" src={src} alt={title} />
       <p>{caption}</p>
-      {sources[id] && (
-        <a href={sources[id]} target="_blank" rel="noreferrer">
-          Описание на Wikimedia Commons ↗
-        </a>
-      )}
+
       {id < 5 && <a href={"#scene" + id}>Рельеф снимка ↗</a>}
       {id === 6 && [0, 1, 2].map((i) => <PhotoLink key={i} index={i} />)}
       {[3, 4, 7].includes(id) && (
@@ -560,14 +523,7 @@ function DocumentCard({ id }) {
           />
         </div>
       )}
-      <blockquote>
-        {d.citation}
-        <cite>Государственный архив Павлодарской области</cite>
-      </blockquote>
-      <p>
-        Краткое изложение документа по статье С. Н. Мамытовой и А. Т.
-        Имангалиева.
-      </p>
+
       <a href="#point31">Павлодар на карте ↗</a>
       <a href="#archive">Все документы и фотографии ↗</a>
       <h3>Задать вопрос о районе</h3>
@@ -593,11 +549,6 @@ function History() {
               {1925 + i} · {c.title} ↗
             </a>
             <p>{c.body}</p>
-            {c.href && (
-              <a href={c.href} target="_blank" rel="noreferrer">
-                {c.source} ↗
-              </a>
-            )}
           </article>
         ))}
       </div>
@@ -683,16 +634,47 @@ function About() {
         данных.
       </p>
       <h3>Источники</h3>
+      <details>
+        <summary>Фотографии и документы</summary>
+        <a
+          href="https://e-history.kz/ru/news/show/50001937"
+          target="_blank"
+          rel="noreferrer"
+        >
+          «Возвращение» · Д. Багаев, ПКМ 651 ↗
+        </a>
+        {Object.entries(sources).map(([id, url]) => (
+          <p key={id}>
+            <a href={url} target="_blank" rel="noreferrer">
+              {photos[id][0]} ↗
+            </a>{" "}
+            {photos[id][2]}
+          </p>
+        ))}
+        {documents.map((doc) => (
+          <p key={doc.title}>
+            {doc.title} · {doc.citation}
+          </p>
+        ))}
+      </details>
+      <details>
+        <summary>Материалы по местам</summary>
+        {places.map((item, i) => (
+          <p key={i}>
+            <a href={"#point" + i}>{item.label} ↗</a> {item.src}
+          </p>
+        ))}
+      </details>
       <h4>Картография и ландшафт</h4>
       <p>
-        В режиме «Гравюра» хребты, дюны, лес и степь обозначены рисунками. В
-        режиме «Рельеф» видна сама поверхность. Формы суши и природные зоны
-        служат современными ориентирами. На карте сохранён исторический контур
-        Арала конца 1950-х годов. Положение отдельных берегов в 1930-е могло
-        отличаться. Озеро Зайсан показано по современному контуру вместе с
-        Бухтарминским водохранилищем. За пределами региона использована обзорная
-        карта World Atlas и Natural Earth. Масштабная линейка рассчитана для
-        широты центра экрана.
+        Цвет объединяет близкие события одной темы. Насыщенность не указывает на
+        число жертв. На гравюре формы суши и природные зоны служат современными
+        ориентирами. На карте сохранён исторический контур Арала конца 1950-х
+        годов. Положение отдельных берегов в 1930-е могло отличаться. Озеро
+        Зайсан показано по современному контуру вместе с Бухтарминским
+        водохранилищем. За пределами региона использована обзорная карта World
+        Atlas и Natural Earth. Масштабная линейка рассчитана для широты центра
+        экрана.
       </p>
       <p>
         <a
