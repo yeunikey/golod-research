@@ -48,7 +48,7 @@ try {
           issues.push(hash + " count " + prints.length);
         const obstacles = [
           ...document.querySelectorAll(
-            ".pin.chosen b, .pin.prominent b, .story, #sheet.info, nav, footer, aside, #zoom, #share, #toggle",
+            ".pin.chosen b, .pin.prominent b, .story, #sheet.info, nav, footer, aside, #zoom, #share, #toggle, #guide",
           ),
         ].filter((el) => el.checkVisibility({ visibilityProperty: true }));
         for (const print of prints) {

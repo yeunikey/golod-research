@@ -311,7 +311,10 @@ export function plates() {
     const width = pixels < 21 ? 24 : pixels < 43 ? 48 : pixels < 86 ? 96 : 180;
     const key = width * 256 + type * 20 + seed;
     if (!cache.has(key)) {
-      const a = document.createElement("canvas");
+      const a =
+        typeof OffscreenCanvas === "function"
+          ? new OffscreenCanvas(width, (width * 2) / 3)
+          : document.createElement("canvas");
       a.width = width;
       a.height = (width * 2) / 3;
       const c = a.getContext("2d");

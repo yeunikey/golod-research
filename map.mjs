@@ -187,14 +187,40 @@ export function mountMap(root) {
       [0.37, 0.49],
       [0.66, 0.53],
     ][year - 1925];
+    // Keep the south-eastern sites inside the frame and to the left of
+    // the narrator, including the small camera drift during playback.
+    if (!small && (year === 1929 || year === 1931)) {
+      const east = points[year === 1929 ? 28 : 17][0];
+      const south = points[year === 1929 ? 19 : 17][1];
+      const caption = root.querySelector(".story")?.offsetWidth || 320;
+      const anchor = Math.max(
+        side + (w - side) * 0.48,
+        (opts.fold ? 24 : side + 14) + caption + 61,
+      );
+      const right = w - (root.querySelector("#guide")?.offsetWidth || 0) - 70;
+      const top = h * 0.34;
+      const zoom = Math.min(d, (h - top - 130) / (south - b));
+      const fit = Math.max(
+        zoom * 0.68,
+        Math.min(zoom, (right - anchor) / (east - a)),
+      );
+      return border({ x: anchor - a * fit, y: top - b * fit, d: fit }, w, h);
+    }
     const x = small ? w * (0.5 + (dx - 0.5) * 0.55) : side + (w - side) * dx;
     const y = small ? h * (0.36 + (dy - 0.5) * 0.4) : h * dy;
     return border({ x: x - a * d, y: y - b * d, d }, w, h);
   }
-  let printBoxes = [];
+  let printBoxes = [],
+    fixedStory,
+    lastStory,
+    guideBox,
+    qrBox,
+    inputFrame = 0,
+    pendingView;
   function storyBounds(pose) {
     const panel = root.querySelector(".story");
     if (!panel || !opts.year) return;
+    if (fixedStory) return fixedStory;
     if (w <= 950) {
       const { left, top, right, bottom } = panel.getBoundingClientRect();
       return [left, top, right, bottom];
@@ -215,11 +241,21 @@ export function mountMap(root) {
       opts.year === 1930
         ? minLeft
         : clamp(right ? x + pad : x - pw - pad, minLeft, w - pw - 74);
+    const low = qrBox && left + pw > qrBox.left - 8 ? qrBox.bottom + 12 : 86;
+    const high =
+      guideBox && left + pw > guideBox.left - 8
+        ? guideBox.top - ph - 8
+        : h - ph - 114;
     const top =
-      opts.year === 1930 ? 86 : clamp(y - ph * 0.66, 86, h - ph - 114);
+      opts.year === 1930 ? 86 : clamp(y - ph * 0.66, low, Math.max(low, high));
     return [left, top, left + pw, top + ph];
   }
   function layoutPhotos(pose) {
+    guideBox = root.querySelector("#guide")?.getBoundingClientRect();
+    qrBox = root.querySelector("#share")?.getBoundingClientRect();
+    const story = storyBounds(pose);
+    if (story && w <= 950)
+      root.style.setProperty("--story-top", h - story[1] + "px");
     const primary =
       selected >= 0
         ? selected
@@ -229,7 +265,7 @@ export function mountMap(root) {
     printBoxes = arrangePrints(root, {
       w,
       h,
-      story: storyBounds(pose),
+      story,
       scale: pose.d,
       point: selected,
       year: opts.year,
@@ -241,10 +277,52 @@ export function mountMap(root) {
       })),
     });
   }
-  function setCamera(target, ms = 520, drift = false) {
+  function cancelInput() {
+    cancelAnimationFrame(inputFrame);
+    pendingView = null;
+    inputFrame = 0;
+  }
+  function lockOverlays() {
+    if (!fixedStory && opts.year && selected < 0)
+      fixedStory = lastStory || storyBounds(v);
+  }
+  // Input devices can send several deltas between paints. Accumulate them
+  // around the pointer and move only the geographical layers once per frame.
+  function gestureView(target, ease = false) {
+    cancelAnimationFrame(frame);
+    lockOverlays();
+    pendingView = border(target, w, h);
+    if (inputFrame) return;
+    let last = performance.now() - 8;
+    function step(now) {
+      const diff = Math.abs(pendingView.d / v.d - 1);
+      if (ease && diff > 0.0006 && !reduced()) {
+        const t = 1 - Math.exp(-Math.max(1, now - last) / 36);
+        last = now;
+        v = {
+          x: v.x + (pendingView.x - v.x) * t,
+          y: v.y + (pendingView.y - v.y) * t,
+          d: v.d + (pendingView.d - v.d) * t,
+        };
+        inputFrame = requestAnimationFrame(step);
+      } else {
+        inputFrame = 0;
+        v = pendingView;
+        pendingView = null;
+      }
+      paint();
+    }
+    inputFrame = requestAnimationFrame(step);
+  }
+  function setCamera(target, ms = 520, drift = false, manual = false) {
+    cancelInput();
     cancelAnimationFrame(frame);
     const end = border(target, w, h);
-    layoutPhotos(end);
+    if (manual) lockOverlays();
+    else {
+      fixedStory = lastStory = null;
+      layoutPhotos(end);
+    }
     if (!v || reduced() || !ms) {
       v = end;
       paint();
@@ -286,11 +364,15 @@ export function mountMap(root) {
     frame = requestAnimationFrame(tick);
   }
   function moveZoom(f, x = w / 2, y = h / 2, time = 250) {
-    const scale = clamp(v.d * f, Math.max(w, h) / 172, 155) / v.d;
-    setCamera(
-      { x: x + (v.x - x) * scale, y: y + (v.y - y) * scale, d: v.d * scale },
-      time,
-    );
+    const from = pendingView || v;
+    const scale = clamp(from.d * f, Math.max(w, h) / 172, 155) / from.d;
+    const to = {
+      x: x + (from.x - x) * scale,
+      y: y + (from.y - y) * scale,
+      d: from.d * scale,
+    };
+    if (!time) gestureView(to, true);
+    else setCamera(to, time, false, true);
   }
   function paint() {
     base.style.transform =
@@ -298,6 +380,10 @@ export function mountMap(root) {
     heatmap.move(v);
     landscape.move(v, w, h, opts.art);
     const blocked = [...printBoxes];
+    for (const rect of [guideBox, qrBox]) {
+      if (rect?.width)
+        blocked.push([rect.left, rect.top, rect.right, rect.bottom]);
+    }
     const fits = ([l, t, r, b]) =>
       l > 3 &&
       r < w - 3 &&
@@ -309,7 +395,8 @@ export function mountMap(root) {
       opts.year && opts.year !== 1930 ? chapters[opts.year - 1925].id : -1;
     const panel = root.querySelector(".story");
     if (panel && opts.year) {
-      const [left, top, right, bottom] = storyBounds(v);
+      lastStory = storyBounds(v);
+      const [left, top, right, bottom] = lastStory;
       if (w > 950)
         panel.style.transform = "translate3d(" + left + "px," + top + "px,0)";
       blocked.push([left - 2, top - 2, right + 2, bottom + 2]);
@@ -568,10 +655,15 @@ export function mountMap(root) {
   }
   function focus(id) {
     const [a, b] = points[id],
-      mobile = w <= 950;
+      mobile = w <= 950 && !(w >= 580 && h <= 600);
     const d = Math.max(v.d, home(false).d * (mobile ? 2.7 : 1.72));
-    const x = mobile ? w * 0.5 : (w - 405 + (opts.fold ? 0 : 310)) / 2;
-    const y = mobile ? h * 0.25 : h * 0.48;
+    const sheet = root.querySelector("#sheet.info");
+    const x = mobile
+      ? w * 0.5
+      : (w - (sheet?.offsetWidth || w * 0.58) - (w > 950 ? 18 : 0)) / 2;
+    const y = mobile
+      ? Math.max(130, (h - (sheet?.offsetHeight || h * 0.61) + 60) / 2)
+      : h * 0.48;
     setCamera({ x: x - d * a, y: y - d * b, d }, 620);
   }
   function update(next) {
@@ -674,6 +766,7 @@ export function mountMap(root) {
   };
   surface.onpointerdown = (e) => {
     if (e.button !== 0) return;
+    if (!pointer.size) cancelInput();
     down = [e.clientX, e.clientY];
     dragged = false;
     cancelAnimationFrame(frame);
@@ -700,8 +793,13 @@ export function mountMap(root) {
     const [x, y, len] = gesture();
     pointer.set(e.pointerId, [e.clientX, e.clientY]);
     const [a, b, dist] = gesture();
-    const f = clamp((v.d * dist) / len, Math.max(w, h) / 172, 155) / v.d;
-    setCamera({ d: v.d * f, x: a + (v.x - x) * f, y: b + (v.y - y) * f }, 0);
+    const from = pendingView || v;
+    const f = clamp((from.d * dist) / len, Math.max(w, h) / 172, 155) / from.d;
+    gestureView({
+      d: from.d * f,
+      x: a + (from.x - x) * f,
+      y: b + (from.y - y) * f,
+    });
   };
   surface.onpointerup =
     surface.onpointercancel =
@@ -712,6 +810,7 @@ export function mountMap(root) {
     zoom: (dir) =>
       dir ? moveZoom(1.55 ** dir) : setCamera(home(opts.active.includes(1))),
     destroy() {
+      cancelInput();
       resize.disconnect();
       cancelAnimationFrame(frame);
       cancelAnimationFrame(flowFrame);

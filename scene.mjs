@@ -10,6 +10,7 @@ function setup(canvas, z) {
     camera = new T.PerspectiveCamera(32, 1, 0.1, 50);
   camera.position.z = z;
   const resize = () => {
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
@@ -17,12 +18,16 @@ function setup(canvas, z) {
   const obs = new ResizeObserver(resize);
   obs.observe(canvas);
   resize();
+  let last = -Infinity;
   return [
     s,
     (fn) =>
       renderer.setAnimationLoop((t) => {
+        if (!canvas.isConnected || t - last < 30) return;
+        last = t;
         fn(t / 1000);
         renderer.render(s, camera);
+        if (!canvas.dataset.ready) canvas.dataset.ready = "true";
       }),
     () => {
       obs.disconnect();
@@ -33,6 +38,7 @@ function setup(canvas, z) {
         o.material?.dispose();
       });
       renderer.dispose();
+      renderer.forceContextLoss();
     },
   ];
 }
@@ -101,8 +107,10 @@ export function guide(c) {
   const lips = ball(0, -0.53, 0.843, 0.205, 0.035, 0.038, 0x743f35);
   loop((t) => {
     const talk = c.parentNode.classList.contains("talk");
-    head.rotation.y = -0.19 + Math.sin(t * 0.9) * 0.12;
+    head.rotation.y = -0.14 + Math.sin(t * 0.9) * 0.15;
     head.rotation.x = 0.04 * Math.sin(t * (talk ? 8 : 1.7));
+    head.rotation.z = Math.sin(t * 0.65) * 0.027;
+    head.position.y = 0.46 + 0.021 * Math.sin(t * 1.7);
     eyes.forEach((e) => (e.scale.y = Math.sin(t * 2) > 0.993 ? 0.012 : 0.105));
     lips.scale.y = talk ? 0.045 + 0.05 * Math.abs(Math.sin(t * 12)) : 0.033;
   });

@@ -159,25 +159,47 @@ export function Assistant({
     </div>
   );
 }
-export function Guide() {
-  const [open, setOpen] = useState(false),
-    [talk, setTalk] = useState(false);
-  const canvas = useRef(null);
+// Move the live portrait between the map and the record. Reusing one scene
+// avoids opening another GPU context every time someone changes places.
+let portrait, release, idle;
+export function Portrait({ talk = false }) {
+  const mount = useRef(null);
   useEffect(() => {
-    let active = true,
-      dispose;
+    const el = mount.current;
+    clearTimeout(idle);
+    portrait ??= document.createElement("canvas");
+    el.append(portrait);
     import("../scene.mjs")
       .then((m) => {
-        if (active) dispose = m.guide(canvas.current);
+        if (portrait?.parentElement === el && !release)
+          release = m.guide(portrait);
       })
       .catch(() => {
-        if (active) canvas.current.hidden = true;
+        if (portrait?.parentElement === el) el.classList.add("still");
       });
     return () => {
-      active = false;
-      dispose?.();
+      if (portrait?.parentElement === el) portrait.remove();
+      idle = setTimeout(() => {
+        if (portrait?.isConnected) return;
+        release?.();
+        release = portrait = undefined;
+      }, 1200);
     };
   }, []);
+  return (
+    <div
+      ref={mount}
+      className={"portrait" + (talk ? " talk" : "")}
+      aria-hidden="true"
+    />
+  );
+}
+export function Guide({ playing, onPause, embedded }) {
+  const [open, setOpen] = useState(false),
+    [talk, setTalk] = useState(false);
+  useEffect(() => {
+    if (embedded || playing) setOpen(false);
+  }, [embedded, playing]);
   useEffect(() => {
     const close = (e) => {
       if (e.key === "Escape") setOpen(false);
@@ -187,15 +209,20 @@ export function Guide() {
   }, []);
   return (
     <>
-      <button
-        id="guide"
-        aria-expanded={open}
-        className={talk ? "talk" : ""}
-        onClick={() => setOpen(!open)}
-      >
-        <canvas ref={canvas} />
-        <span>Спросить гида</span>
-      </button>
+      {!embedded && (
+        <button
+          id="guide"
+          aria-label="Спросить гида"
+          aria-expanded={open}
+          onClick={() => {
+            if (playing) onPause();
+            setOpen(!open);
+          }}
+        >
+          <Portrait talk={talk} />
+          <span>Спросить гида</span>
+        </button>
+      )}
       <section id="chat" hidden={!open}>
         <button
           className="close"

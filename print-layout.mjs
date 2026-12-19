@@ -15,7 +15,9 @@ export function arrangePrints(
   const prints = [...root.querySelectorAll(".print")];
   if (!prints.length) return [];
   const mobile = w <= 950;
-  const landscape = mobile && h <= 600 && w >= 580 && !!story;
+  const widePhone = mobile && h <= 600 && w >= 580;
+  const landscape = widePhone && !!story;
+  const sideSheet = point >= 0 && (!mobile || widePhone);
   const sheet = root.querySelector("#sheet.info");
   const side = root.querySelector("aside");
   const left = landscape
@@ -26,7 +28,12 @@ export function arrangePrints(
         ? side.offsetWidth + 41
         : 23;
   const right =
-    w - (mobile ? 12 : point >= 0 ? (sheet?.offsetWidth || 406) + 40 : 23);
+    w -
+    (sideSheet
+      ? (sheet?.offsetWidth || w * 0.58) + (mobile ? 12 : 40)
+      : mobile
+        ? 12
+        : 23);
   const top = mobile
     ? point >= 0 || landscape || root.classList.contains("playing")
       ? 63
@@ -35,9 +42,11 @@ export function arrangePrints(
   const bottom = landscape
     ? h - 95
     : mobile
-      ? (point >= 0
-          ? h - (sheet?.offsetHeight || h * 0.58)
-          : (story?.[1] ?? h - 90)) - 14
+      ? (sideSheet
+          ? h
+          : point >= 0
+            ? h - (sheet?.offsetHeight || h * 0.61)
+            : (story?.[1] ?? h - 90)) - 14
       : h - 117;
   const width = right - left,
     height = bottom - top;
@@ -57,7 +66,9 @@ export function arrangePrints(
   }
   const obstacles = [];
   if (story && !mobile) obstacles.push(pad(story, 20));
-  for (const el of root.querySelectorAll("#zoom, #guide, #toggle, #share")) {
+  for (const el of root.querySelectorAll(
+    "#zoom, #guide, #toggle, #share, footer",
+  )) {
     if (el.offsetWidth && getComputedStyle(el).visibility !== "hidden")
       obstacles.push(pad(box(el), 9));
   }

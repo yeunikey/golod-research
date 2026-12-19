@@ -467,11 +467,6 @@ nav a:hover,
 nav .active {
   font-weight: 600;
 }
-#share {
-  right: 18px;
-  gap: 9px;
-  padding: 0 17px;
-}
 aside {
   top: 18px;
   left: 18px;
@@ -745,25 +740,6 @@ footer {
   color: var(--rust);
   font-size: 17px;
 }
-#guide {
-  position: absolute;
-  right: 23px;
-  bottom: 25px;
-  display: grid;
-  justify-items: center;
-  z-index: 4;
-}
-#guide canvas {
-  width: 110px;
-  height: 126px;
-  filter: saturate(0.7);
-}
-#guide span {
-  background: white;
-  box-shadow: var(--shadow);
-  border-radius: 23px;
-  padding: 10px 16px;
-}
 #chat {
   bottom: 24px;
   right: 22px;
@@ -805,18 +781,7 @@ dialog::backdrop {
   background: #18222677;
   backdrop-filter: blur(1.5px);
 }
-dialog.info {
-  width: min(406px, 95%);
-  inset: 18px 18px auto auto;
-  max-height: calc(100dvh - 36px);
-  margin: 0;
-  padding: 22px;
-  z-index: 9;
-  animation: slide 0.4s cubic-bezier(0.22, 0.8, 0.22, 1) both;
-}
-.place-open #guide,
 .place-open #chat,
-.place-open #share,
 .place-open #zoom {
   visibility: hidden;
 }
@@ -1232,13 +1197,6 @@ form button {
     content: "☰  Слои";
     font-size: 14px;
   }
-  #share {
-    right: 10px;
-    top: 60px;
-    height: 38px;
-    font-size: 13px;
-    padding: 0 12px;
-  }
   nav {
     top: 9px;
     height: 41px;
@@ -1295,25 +1253,6 @@ form button {
     width: 37px;
     height: 37px;
   }
-  #guide {
-    right: 10px;
-    bottom: 86px;
-  }
-  #guide canvas {
-    height: 85px;
-    width: 76px;
-  }
-  #guide span {
-    font-size: 12px;
-    padding: 7px 10px;
-  }
-  .dated #guide {
-    bottom: 146px;
-  }
-  .dated #guide canvas {
-    height: 65px;
-    width: 59px;
-  }
   #chat {
     bottom: 12px;
     right: 3%;
@@ -1321,14 +1260,6 @@ form button {
   }
   dialog {
     padding: 18px;
-  }
-  dialog.info {
-    inset: auto 0 0;
-    width: 100%;
-    max-height: 58dvh;
-    border-radius: 22px 22px 0 0;
-    padding: 20px;
-    animation-name: rise;
   }
   .place-open :is(footer, #toggle, aside) {
     display: none;
@@ -1383,29 +1314,6 @@ form button {
   }
 }
 
-@media (min-width: 951px) {
-  .place-open footer {
-    width: min(650px, calc(100% - 470px));
-    left: calc(50% - 195px);
-  }
-  .place-open:not(.fold) footer {
-    width: min(630px, calc(100% - 760px));
-    left: calc(50% - 50px);
-  }
-}
-@media (min-width: 951px) and (max-width: 1250px) {
-  .place-open:not(.fold) footer {
-    display: none;
-  }
-  .place-open nav {
-    left: calc(50% - 195px);
-  }
-}
-@media (max-width: 950px) {
-  .place-open #toggle {
-    display: none;
-  }
-}
 .archive-notes {
   margin: 14px 0;
 }
@@ -1463,16 +1371,6 @@ dialog a.note:not(.related, .mediaLink, .film a) {
   padding: 9px 13px;
   margin: 5px 0;
 }
-@media (min-width: 1251px) and (max-width: 1400px) {
-  .place-open nav {
-    left: calc(50% - 54px);
-  }
-}
-@media (min-width: 951px) and (max-width: 1250px) {
-  .place-open:not(.fold) aside {
-    top: 78px;
-  }
-}
 .fileTools {
   display: flex;
   align-items: center;
@@ -1527,6 +1425,7 @@ dialog a.note:not(.related, .mediaLink, .film a) {
 .print {
   position: absolute;
   pointer-events: auto;
+  will-change: transform;
   transform: rotate(var(--tilt));
   transition:
     transform 0.25s,
@@ -1833,7 +1732,7 @@ label:nth-child(2) i {
   font-weight: 600;
   width: 36px;
 }
-.playing :is(aside, #guide, #chat, #toggle, #zoom, #share) {
+.playing :is(aside, #chat, #toggle, #zoom) {
   display: none;
 }
 .playing nav {
@@ -1845,9 +1744,6 @@ label:nth-child(2) i {
 }
 .playing .play {
   background: #8c392d;
-}
-.dated #guide {
-  bottom: 24px;
 }
 @media (max-width: 950px) {
   .story {
@@ -1874,9 +1770,6 @@ label:nth-child(2) i {
   .chapterTools {
     margin-top: 7px;
     padding-top: 4px;
-  }
-  .dated #guide {
-    display: none;
   }
   .speed {
     font-size: 11px;

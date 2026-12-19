@@ -56,13 +56,15 @@ try {
   await p.goto("http://localhost:4173/");
   await p.waitForSelector(".pin b");
   await p.waitForSelector(".landscape[data-state=ready]");
+  await p.waitForSelector('#guide canvas[data-ready="true"]');
   await p.evaluate(() =>
     Promise.all(Array.from(document.images).map((img) => img.decode())),
   );
   await p.clock.pauseAt(new Date(t0.getTime() + 20000));
   await p.addStyleTag({
     content: `
- #guide,nav,aside,#share,#toggle,#zoom,.chapterTools,.speed,.play,.every,.elapsed {display:none!important}
+ #guide span,nav,aside,#share,#toggle,#zoom,.chapterTools,.speed,.play,.every,.elapsed {display:none!important}
+ main.playing #guide{bottom:0;right:10px;--guide-width:210px}
  .chapter{padding-bottom:19px;background:#fffdf7f7}
  .chapter p{font-size:16px}.chapter h3{font-size:21px}
  .story{width:343px}
@@ -72,7 +74,7 @@ try {
  .story{top:0}
  .chapter{border-radius:13px}
  .dateline b{font-size:46px}
- .film-legend{position:absolute;bottom:22px;left:17px;width:205px;padding:9px;border-radius:10px;background:#fffef3d9;font-size:12px;line-height:1.5;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ .film-legend{position:absolute;z-index:5;bottom:22px;left:17px;width:205px;padding:9px;border-radius:10px;background:#fffef3;font-size:12px;line-height:1.5;display:grid;grid-template-columns:1fr 1fr;gap:4px}
  .film-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 
  `,
@@ -101,6 +103,15 @@ try {
     if (next > ms) await p.clock.runFor(next - ms);
     ms = next;
     const year = await p.evaluate((time) => {
+      // The exported film has a fixed masthead and legend in addition to
+      // the timeline. Keep secondary labels clear of those areas.
+      for (const label of document.querySelectorAll(
+        ".labels span:not([hidden]),.pin:not(.prominent) span:not([hidden])",
+      )) {
+        const box = label.getBoundingClientRect();
+        label.style.visibility =
+          box.top < 54 || box.bottom > innerHeight - 96 ? "hidden" : "";
+      }
       for (const a of document.getAnimations()) {
         if (a.filmStart === undefined) {
           a.pause();

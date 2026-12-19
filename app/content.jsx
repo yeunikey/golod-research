@@ -3,7 +3,7 @@ import chapters from "../chapters.json";
 import documents from "../documents.json";
 import places from "../places.json";
 import archive from "../archive.json";
-import { Assistant } from "./guide";
+import { Assistant, Portrait } from "./guide";
 import { layers, colors } from "../map.mjs";
 import photos from "../photos.json";
 import events from "../timeline.json";
@@ -43,12 +43,6 @@ function Stat({ id, item }) {
     return (
       <div className="big">
         <b>{number(item.count)}</b> хозяйств <span>из 35 597 учтённых</span>
-      </div>
-    );
-  if (item.k === 2)
-    return (
-      <div className="big">
-        <b>{item.date}</b> {id === 27 ? "Выступления" : "Восстание"}
       </div>
     );
   return null;
@@ -93,7 +87,9 @@ function StatsTable({ id }) {
     </details>
   );
 }
-function Point({ id }) {
+function Point({ id, share }) {
+  const [guide, setGuide] = useState(false);
+  const [busy, setBusy] = useState(false);
   const item = places[id],
     { k, label, title, date, src, summary } = item;
   const table = k === 0 ? archive.tables[2][id + 1] : null;
@@ -107,101 +103,139 @@ function Point({ id }) {
           : [30, 31, 2].filter((i) => i !== id).slice(0, 2);
   const source = table ? archive.p[90 + Number(table[4][1])] : null;
   return (
-    <div style={{ "--accent": colors[k] }} className="pointData">
-      <div className="category">
-        <i />
-        {layers[k]}
-      </div>
-      <h2>{label}</h2>
-      <div className="meta">
-        {title !== label ? title + " · " : ""}
-        {date}
-      </div>
-      <Stat id={id} item={item} />
-      <p>{summary}</p>
-      {id === 31 && (
-        <div className="archive-notes">
-          <h4>Павлодарский район в документах</h4>
-          <p>
-            В статье Мамытовой и Имангалиева приведены сведения из
-            Государственного архива Павлодарской области. Они относятся к разным
-            датам и аулам.
-          </p>
-          {documents.map((doc, i) => (
-            <a href={"#doc" + i} className="note" key={i}>
-              <small>{doc.date}</small>
-              {doc.title} ↗
-            </a>
-          ))}
+    <div
+      style={{ "--accent": colors[k] }}
+      className={"pointData" + (guide ? " guided" : "")}
+    >
+      <header className="record-heading">
+        <div className="category">
+          <i />
+          {layers[k]}
+          <time>{date}</time>
         </div>
-      )}
-      {id === 28 && (
-        <div className="archive-notes">
-          <h4>Две волны преследования</h4>
-          <article>
-            <b>Конец 1928 — 1929</b>
-            <p>
-              После ареста в Алматы Ахмета Байтурсынулы перевезли в Бутырскую
-              тюрьму в Москве.
-            </p>
-          </article>
-          <article>
-            <b>Сентябрь — октябрь 1930</b>
-            <p>
-              Одних арестованных заключили в тюрьму, других выслали за пределы
-              Казахстана.
-            </p>
-          </article>
-        </div>
-      )}
-      {k === 2 && (
-        <>
-          <h4>Выступления во всей республике</h4>
-          <Comparison
-            rows={[
-              ["1929", 54],
-              ["1930", 241],
-              ["1931", 77],
-            ]}
-            max={241}
-          />
-        </>
-      )}
-      {k === 1 && <StatsTable id={id} />}
-      <div className="citation">{src}</div>
-      <details className="source">
-        <summary>Материалы и происхождение данных</summary>
-        {source && <p>{source}</p>}
-        {k === 0 && (
-          <p>
-            {table[1]} · {table[3]}
-          </p>
+        <h2>{label}</h2>
+        {title !== label && (
+          <div className="meta" lang="kk">
+            {title}
+          </div>
         )}
-        {k === 1 ? (
-          <p>{archive.p[62]}</p>
-        ) : (
-          <p lang="kk">
-            {k === 0
-              ? table[2]
-              : k === 2
-                ? archive.tables[3][id - 17][2] + " · " + archive.p[76]
-                : id === 28
-                  ? archive.p[54] + " " + archive.p[58]
-                  : id === 29
-                    ? archive.p[46]
-                    : archive.p[id === 30 ? 80 : 83]}
-          </p>
+      </header>
+      <div className="record-image">
+        <Portrait talk={busy} />
+      </div>
+      <div className="record-tabs">
+        <button aria-pressed={!guide} onClick={() => setGuide(false)}>
+          О месте
+        </button>
+        <button aria-pressed={guide} onClick={() => setGuide(true)}>
+          Спросить гида
+        </button>
+      </div>
+      <div className="record-body">
+        <Stat id={id} item={item} />
+        <p>
+          {k === 2
+            ? summary.split(" По оценке из материалов проекта")[0]
+            : summary}
+        </p>
+        {id === 31 && (
+          <div className="archive-notes">
+            <h4>Павлодарский район в документах</h4>
+            <p>
+              В статье Мамытовой и Имангалиева приведены сведения из
+              Государственного архива Павлодарской области. Они относятся к
+              разным датам и аулам.
+            </p>
+            {documents.map((doc, i) => (
+              <a href={"#doc" + i} className="note" key={i}>
+                <small>{doc.date}</small>
+                {doc.title} ↗
+              </a>
+            ))}
+          </div>
         )}
-        <a href="#about">Список источников ↗</a>
-      </details>
-      <h3>Спросить о месте</h3>
-      <Assistant point={id} />
-      <h4>Связанные материалы</h4>
-      {related.map((i) => (
-        <a className="related" key={i} href={"#point" + i}>
-          {places[i].label} <span>{places[i].date}　→</span>
-        </a>
-      ))}
+        {id === 28 && (
+          <div className="archive-notes">
+            <h4>Две волны преследования</h4>
+            <article>
+              <b>Конец 1928 — 1929</b>
+              <p>
+                После ареста в Алматы Ахмета Байтурсынулы перевезли в Бутырскую
+                тюрьму в Москве.
+              </p>
+            </article>
+            <article>
+              <b>Сентябрь — октябрь 1930</b>
+              <p>
+                Одних арестованных заключили в тюрьму, других выслали за пределы
+                Казахстана.
+              </p>
+            </article>
+          </div>
+        )}
+        {k === 2 && (
+          <>
+            <h4>По всему Казахстану в 1929–1931 годах</h4>
+            <div className="totals">
+              <div>
+                <b>372</b>выступления
+              </div>
+              <div>
+                <b>около 80 тыс.</b>участников
+              </div>
+            </div>
+            <p className="chart-title">Число выступлений по годам</p>
+            <Comparison
+              rows={[
+                ["1929", 54],
+                ["1930", 241],
+                ["1931", 77],
+              ]}
+              max={241}
+            />
+          </>
+        )}
+        {k === 1 && <StatsTable id={id} />}
+        <div className="citation">{src}</div>
+        <details className="source">
+          <summary>Материалы и происхождение данных</summary>
+          {source && <p>{source}</p>}
+          {k === 0 && (
+            <p>
+              {table[1]} · {table[3]}
+            </p>
+          )}
+          {k === 1 ? (
+            <p>{archive.p[62]}</p>
+          ) : (
+            <p lang="kk">
+              {k === 0
+                ? table[2]
+                : k === 2
+                  ? archive.tables[3][id - 17][2] + " · " + archive.p[76]
+                  : id === 28
+                    ? archive.p[54] + " " + archive.p[58]
+                    : id === 29
+                      ? archive.p[46]
+                      : archive.p[id === 30 ? 80 : 83]}
+            </p>
+          )}
+          <a href="#about">Список источников ↗</a>
+        </details>
+        <h4>Связанные материалы</h4>
+        {related.map((i) => (
+          <a className="related" key={i} href={"#point" + i}>
+            {places[i].label} <span>{places[i].date}　→</span>
+          </a>
+        ))}
+        <button className="action" onClick={share}>
+          QR-код страницы
+        </button>
+      </div>
+      <div className="record-conversation">
+        <h3>Спросить гида</h3>
+        <Assistant point={id} onBusy={setBusy} />
+      </div>
     </div>
   );
 }
@@ -648,7 +682,7 @@ export function Sheet({ page, point, close, share }) {
         ×
       </button>
       {point >= 0 ? (
-        <Point id={point} />
+        <Point id={point} share={share} />
       ) : /^doc[0-2]$/.test(page) ? (
         <DocumentCard id={+page.slice(3)} />
       ) : page === "archive" ? (
@@ -662,9 +696,11 @@ export function Sheet({ page, point, close, share }) {
       ) : (
         <About />
       )}
-      <button className="action" onClick={share}>
-        QR-код страницы
-      </button>
+      {point < 0 && (
+        <button className="action" onClick={share}>
+          QR-код страницы
+        </button>
+      )}
     </dialog>
   );
 }

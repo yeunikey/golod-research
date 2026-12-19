@@ -165,6 +165,35 @@ function LandscapeRail({ land, done }) {
     </footer>
   );
 }
+function QuickCode({ link, open }) {
+  const [qr, setQr] = useState(null);
+  useEffect(() => {
+    let live = true;
+    if (link)
+      QR.toDataURL(link, {
+        margin: 4,
+        scale: 8,
+        errorCorrectionLevel: "M",
+        color: { dark: "#132c33", light: "#ffffff" },
+      }).then((src) => {
+        if (live) setQr({ src, link });
+      });
+    return () => {
+      live = false;
+    };
+  }, [link]);
+  return (
+    <button
+      id="share"
+      onClick={open}
+      title="Увеличить и скачать QR-код"
+      aria-label="Увеличить QR-код страницы"
+      disabled={!link}
+    >
+      {qr?.link === link && link && <img src={qr.src} alt="QR-код страницы" />}
+    </button>
+  );
+}
 function Share({ link, close }) {
   const ref = useRef(null),
     [png, setPng] = useState("");
@@ -206,6 +235,18 @@ export default function Atlas() {
   const [speed, setSpeed] = useState(1),
     [explicit, setExplicit] = useState(false);
   const [art, setArt] = useState(true);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    const here = location.origin + "/";
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+      setOrigin(here);
+      return;
+    }
+    fetch("/link")
+      .then((res) => (res.ok ? res.text() : here))
+      .then((address) => setOrigin(address.trim()))
+      .catch(() => setOrigin(here));
+  }, []);
   const land = landscapes.find((item) => item.key === page);
   const enabled =
     !explicit && year >= 1929 && year <= 1931 ? [...active, 2] : active;
@@ -310,12 +351,15 @@ export default function Atlas() {
     );
     return () => clearTimeout(timer);
   }, [playing, year, speed]);
-  const share = async () => {
+  const slug = playing ? "watch" : page || (year ? "year" + year : "");
+  const address = origin && origin + (slug ? "#" + slug : "");
+  const pausePlayback = () => {
+    if (playing) setFold(innerWidth > 950);
     setPlaying(false);
-    const address = ["localhost", "127.0.0.1"].includes(location.hostname)
-      ? await (await fetch("/link")).text()
-      : location.origin + "/";
-    setLink(address + location.hash);
+  };
+  const share = () => {
+    pausePlayback();
+    setLink(address);
   };
   const migration =
     !land && active.includes(1) && (!year || year === 1930 || year === 1931);
@@ -376,19 +420,7 @@ export default function Atlas() {
           </a>
         ))}
       </nav>
-      <button id="share" onClick={share}>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-        >
-          <path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM9 9h3v3h3v3m-6-3v3h3m3-6v1" />
-        </svg>
-        QR-код
-      </button>
+      <QuickCode link={address} open={share} />
       <aside>
         <div className="search">
           <svg
@@ -589,7 +621,7 @@ export default function Atlas() {
           }}
         />
       )}
-      <Guide />
+      <Guide playing={playing} onPause={pausePlayback} embedded={point >= 0} />
       {page && !land && <Sheet key={page} {...{ page, point, close, share }} />}
       {link && <Share link={link} close={() => setLink("")} />}
     </main>

@@ -1,0 +1,516 @@
+main {
+  --qr: clamp(105px, 14dvh, 148px);
+  --record: clamp(648px, 58vw, 938px);
+  --guide-width: clamp(192px, min(21vw, 33dvh), 374px);
+}
+#share {
+  width: var(--qr);
+  height: var(--qr);
+  right: 18px;
+  border-radius: 15px;
+  padding: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+#share img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#zoom {
+  top: clamp(
+    calc(var(--qr) + 28px),
+    32%,
+    calc(100% - var(--guide-width) * 1.16 - 218px)
+  );
+}
+#guide {
+  position: absolute;
+  right: 18px;
+  bottom: 20px;
+  display: grid;
+  justify-items: center;
+  z-index: 4;
+  pointer-events: none;
+}
+.portrait {
+  height: calc(var(--guide-width) * 1.14);
+  width: var(--guide-width);
+  flex: none;
+  position: relative;
+}
+.portrait canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: saturate(0.76);
+}
+.portrait.still {
+  background: url(/guide.webp) no-repeat center / contain;
+}
+#guide .portrait {
+  pointer-events: auto;
+  clip-path: polygon(
+    34% 5%,
+    66% 5%,
+    75% 27%,
+    71% 59%,
+    94% 72%,
+    100% 91%,
+    100% 100%,
+    0 100%,
+    0 86%,
+    7% 70%,
+    30% 59%,
+    25% 28%
+  );
+}
+#guide span {
+  pointer-events: auto;
+  margin-top: -4px;
+  position: relative;
+  width: 95%;
+  font-size: clamp(15px, 1.18vw, 21px);
+  font-weight: 600;
+  padding: 12px 8px;
+  border-radius: 32px;
+  box-shadow: 0 4px 14px #39230629;
+  background: white;
+}
+#guide:hover span {
+  background: #f6efe2;
+}
+.playing #guide {
+  --guide-width: clamp(174px, min(19vw, 31dvh), 330px);
+}
+@media (min-width: 951px) and (max-width: 1380px) {
+  main:not(.place-open) footer {
+    max-width: calc(100vw - 2 * var(--guide-width) - 58px);
+  }
+}
+@media (min-width: 951px) and (max-height: 700px) {
+  .dated {
+    --guide-width: min(27dvh, 19vw);
+  }
+  .dated .chapter {
+    padding: 13px 16px 8px;
+  }
+  .dated .chapter h3 {
+    margin-top: 8px;
+  }
+}
+.place-open :is(aside, #toggle) {
+  display: none;
+}
+.place-open footer {
+  width: min(650px, calc(100% - var(--record) - 64px));
+  left: calc((100% - var(--record) - 18px) / 2);
+}
+@media (max-width: 1210px) {
+  .place-open footer {
+    display: none;
+  }
+}
+dialog.info {
+  width: var(--record);
+  inset: calc(var(--qr) + 32px) 18px 18px auto;
+  height: min(780px, calc(100dvh - var(--qr) - 50px));
+  max-height: none;
+  max-width: none;
+  margin: auto 0;
+  padding: 0;
+  overflow: hidden;
+  z-index: 9;
+  border-radius: 22px;
+  background: #fffdf8;
+  box-shadow:
+    0 12px 50px #38230f30,
+    0 2px 6px #2e1f0c20;
+  animation: slide 0.4s cubic-bezier(0.22, 0.8, 0.22, 1) both;
+}
+.info .close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  background: #fffef9e8;
+  box-shadow: 0 2px 5px #23180214;
+  z-index: 3;
+}
+.pointData {
+  --pad: clamp(20px, 2vw, 34px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(288px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+.record-heading {
+  padding: var(--pad) var(--pad) 18px;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  background: linear-gradient(var(--line), var(--line)) center bottom /
+    calc(100% - var(--pad) * 2) 1px no-repeat;
+}
+.record-heading h2 {
+  font: bold clamp(30px, 2.8vw, 46px)/1.05 var(--serif);
+  letter-spacing: -1.2px;
+  margin: 13px 0 6px;
+  color: #2f2c26;
+  overflow-wrap: anywhere;
+}
+.record-heading .category {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--accent) 82%, #37240b);
+}
+.record-heading time {
+  color: #766a55;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: right;
+}
+.record-heading .meta {
+  margin: 0;
+  color: #756e63;
+  font-size: 14px;
+}
+.record-body {
+  grid-column: 1;
+  grid-row: 2;
+  padding: 18px var(--pad) var(--pad);
+  color: #343531;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cdc6ba transparent;
+}
+.record-body > p:first-child {
+  margin-top: 0;
+}
+.record-body p {
+  font-size: 15px;
+  line-height: 1.55;
+}
+.record-body h4 {
+  margin: 18px 0 10px;
+  font-size: 15px;
+}
+.record-body .chart-title {
+  font-size: 13px;
+  color: #716451;
+  margin: 14px 0 8px;
+}
+.record-body .totals {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #f6eddc;
+  border-radius: 12px;
+  color: #72532c;
+  font-size: 13px;
+}
+.totals b {
+  display: block;
+  font: bold clamp(20px, 1.65vw, 27px)/1.2 var(--serif);
+  color: #7a450e;
+}
+.totals > div + div {
+  padding-left: 6%;
+  border-left: 1px solid #dfcfb7;
+}
+.record-body .comparison > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(61px, 24%) 1fr 54px;
+  padding: 0;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.record-body .comparison b {
+  grid-column: 3;
+  text-align: right;
+}
+.record-body .comparison > div:after,
+.record-body .comparison i {
+  position: static;
+  grid-area: 1/2;
+  height: 6px;
+}
+.record-body .action {
+  margin-top: 16px;
+  font-size: 13px;
+  padding: 8px 12px;
+}
+.record-tabs {
+  display: none;
+}
+.record-image {
+  grid-column: 2;
+  grid-row: 1/-1;
+  --portrait-height: clamp(138px, 25dvh, 275px);
+  background: #f0eadf;
+  display: flex;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.record-image:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--portrait-height);
+  background:
+    linear-gradient(#f6e8cc80, #ecd6a322),
+    url(/steppe.png) center 53% / cover;
+  filter: saturate(0.62);
+}
+.record-image .portrait {
+  --guide-width: calc(var(--portrait-height) * 0.88);
+  height: var(--portrait-height);
+}
+.pointData {
+  --portrait-height: clamp(138px, 25dvh, 275px);
+}
+.record-conversation {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1/-1;
+  margin-top: var(--portrait-height);
+  background: #f3f0e9;
+  padding: clamp(15px, 1.5vw, 26px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.record-conversation h3 {
+  font-size: 20px;
+  margin: 0;
+}
+.record-conversation .assistant {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: min-content;
+}
+.record-conversation .roles {
+  background: #e5e1d9;
+  border-radius: 10px;
+  padding: 3px;
+  flex-wrap: nowrap;
+  margin: 12px 0 16px;
+}
+.record-conversation .roles button {
+  flex: 1;
+  padding: 7px 2px;
+  border-radius: 8px;
+  font-size: clamp(12px, 0.95vw, 14px);
+}
+.record-conversation .roles [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 3px #392f2322;
+}
+.record-conversation .prompts button {
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 14px;
+  background: #fffefa;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  border: 1px solid #e3ded3;
+}
+.record-conversation .prompts button:hover {
+  border-color: #927c5a;
+}
+.record-conversation .answers:not(:empty) {
+  min-height: 83px;
+  max-height: min(19dvh, 175px);
+  margin-bottom: 10px;
+  scrollbar-width: thin;
+}
+.record-conversation form {
+  margin-top: auto;
+  background: white;
+  min-height: 47px;
+}
+.record-conversation .caution {
+  font-size: 11px;
+}
+.pointData:has(.message, .thinking) {
+  --portrait-height: clamp(98px, 16dvh, 168px);
+}
+.pointData:has(.message, .thinking) .record-image {
+  --portrait-height: inherit;
+}
+@media (max-width: 950px) {
+  main {
+    --qr: clamp(78px, 10dvh, 100px);
+    --guide-width: clamp(118px, min(33vw, 23dvh), 194px);
+  }
+  #share {
+    right: 10px;
+    top: 59px;
+    border-radius: 11px;
+  }
+  #zoom {
+    top: calc(var(--qr) + 69px);
+  }
+  #guide {
+    right: 9px;
+    bottom: 87px;
+  }
+  #guide span {
+    font-size: 13px;
+    padding: 8px 5px;
+    width: 100%;
+  }
+  .dated #guide {
+    --guide-width: clamp(77px, min(23vw, 12dvh), 124px);
+    bottom: var(--story-top, 310px);
+  }
+  .dated #guide span {
+    display: none;
+  }
+  .dated:not(.playing) #zoom {
+    display: none;
+  }
+  .fold:not(.playing) #guide {
+    display: none;
+  }
+  dialog.info {
+    inset: auto 0 0;
+    height: 61dvh;
+    width: 100%;
+    margin: 0;
+    border-radius: 22px 22px 0 0;
+    animation-name: rise;
+  }
+  .pointData {
+    --pad: 18px;
+    grid-template-columns: 1fr min(30vw, 148px);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .record-image {
+    grid-row: 1;
+    align-items: flex-end;
+    background: #fffdf8;
+    padding-right: 12px;
+  }
+  .record-image:before {
+    display: none;
+  }
+  .record-image .portrait {
+    --guide-width: clamp(70px, min(23vw, 12dvh), 110px);
+    height: calc(var(--guide-width) * 1.13);
+  }
+  .info .close {
+    top: 6px;
+    right: 6px;
+  }
+  .record-heading {
+    padding: 16px 0 12px var(--pad);
+    background: none;
+  }
+  .record-heading h2 {
+    font-size: clamp(22px, 6.6vw, 31px);
+    margin: 8px 0 3px;
+  }
+  .record-heading .meta {
+    font-size: 12px;
+  }
+  .record-heading .category {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  .record-tabs {
+    display: flex;
+    gap: 6px;
+    grid-area: 2/1/3/-1;
+    border-block: 1px solid #eae4da;
+  }
+  .record-tabs button {
+    flex: 1;
+    padding: 10px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #665e55;
+  }
+  .record-tabs button[aria-pressed="true"] {
+    color: #1c4750;
+    box-shadow: inset 0 -2px #1c4750;
+  }
+  .record-body,
+  .record-conversation {
+    grid-area: 3/1/4/-1;
+    padding: 14px var(--pad);
+    margin: 0;
+  }
+  .guided .record-body,
+  .pointData:not(.guided) .record-conversation,
+  .record-conversation h3 {
+    display: none;
+  }
+  .record-conversation .roles {
+    margin: 0 0 10px;
+  }
+  .record-conversation .prompts button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .record-conversation form input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 950px) and (max-height: 600px) and (min-width: 580px) {
+  .dated #guide {
+    bottom: 85px;
+    --guide-width: 98px;
+  }
+  #guide {
+    --guide-width: 105px;
+  }
+  #share {
+    top: 56px;
+    --qr: 74px;
+  }
+  .place-open #share {
+    right: calc(51% + 9px);
+  }
+  #zoom {
+    top: 140px;
+    right: 10px;
+  }
+  #zoom button {
+    height: 29px;
+  }
+  dialog.info {
+    width: 51%;
+    left: auto;
+    height: calc(100dvh - 55px);
+    border-radius: 15px 0 0;
+  }
+  .record-image .portrait {
+    --guide-width: 75px;
+  }
+  .record-heading {
+    padding-top: 8px;
+    padding-bottom: 7px;
+  }
+  .record-heading h2 {
+    font-size: 22px;
+  }
+  .record-tabs button {
+    padding: 6px 0;
+  }
+  .record-conversation {
+    padding-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.info {
+    animation: none;
+  }
+}

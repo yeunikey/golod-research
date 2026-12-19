@@ -15,6 +15,8 @@ try {
   await p.clock.install({ time: start });
   await p.goto(base);
   await p.waitForSelector(".pin b");
+  await p.waitForSelector("#guide canvas[data-ready=true]");
+  await p.waitForSelector(".landscape[data-state=ready]");
   await p.clock.pauseAt(new Date(start.getTime() + 15000));
   await p.goto(base + "#watch");
   await p.waitForSelector(".story", { state: "attached" });
@@ -22,6 +24,8 @@ try {
   for (let y = 1925; y <= 1933; y++) {
     await p.clock.runFor(2200);
     assert.equal(await p.innerText(".dateline b"), String(y));
+    assert(await p.isVisible("#guide canvas"));
+    assert(await p.isVisible("#share img"));
     const m = await p
       .locator(".base")
       .evaluate((el) => getComputedStyle(el).transform);

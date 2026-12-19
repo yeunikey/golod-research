@@ -115,6 +115,9 @@ try {
     };
     await page.goto(base);
     await page.waitForSelector(".pin b");
+    await page.waitForSelector("#guide canvas[data-ready=true]");
+    await page.waitForSelector("#share img");
+    assert.equal(await decode(await page.locator("#share").screenshot()), base);
     await page.waitForSelector(".landscape[data-state=ready][data-mode=art]");
     assert.match(await page.textContent(".map-scale span"), /^\d+ км$/);
     await shot("map");
@@ -164,10 +167,8 @@ try {
     assert((await zoom()) > start * 3);
     assert.equal(await page.innerText(".labels .focal"), "Алтай");
     if (!small) {
-      await page.waitForFunction(() =>
-        performance
-          .getEntriesByType("resource")
-          .some((e) => /\/geo\/\d+-\d+\.webp/.test(e.name)),
+      await page.waitForFunction(
+        () => +document.querySelector(".landscape").dataset.details > 0,
       );
     }
     await shot("altai");
@@ -202,6 +203,11 @@ try {
     await page.waitForSelector("#sheet[open]");
     await shot("place");
     assert((await page.innerText("#sheet")).includes("Караганда"));
+    await page.waitForSelector("#sheet .portrait canvas[data-ready=true]");
+    assert.equal(
+      await decode(await page.locator("#share").screenshot()),
+      base + "#point2",
+    );
     assert((await zoom()) > start);
     assert.equal(await page.locator("#sheet.info img").count(), 0);
     assert.equal(await page.locator(".prints .paper").count(), 2);
@@ -221,6 +227,7 @@ try {
     assert(Math.abs((await zoom()) - start) < 0.001);
     await click('.pin[href="#point9"] b');
     await page.waitForSelector("#sheet[open]");
+    if (small) await click(".record-tabs button:last-child");
     const reply = await ask("#sheet .prompts button");
     assert.equal(reply.model, "Qwen3-4B");
     assert.match(reply.answer.replaceAll(/\s/g, ""), /3436/);
