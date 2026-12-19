@@ -35,11 +35,11 @@ const encoder = spawn(
     "-c:v",
     "libx264",
     "-crf",
-    "17",
+    "21",
     "-pix_fmt",
     "yuv420p",
     "-preset",
-    "veryfast",
+    "fast",
     "-movflags",
     "+faststart",
     "-y",
@@ -55,6 +55,7 @@ try {
   await p.clock.install({ time: t0 });
   await p.goto("http://localhost:4173/");
   await p.waitForSelector(".pin b");
+  await p.waitForSelector(".landscape[data-state=ready]");
   await p.evaluate(() =>
     Promise.all(Array.from(document.images).map((img) => img.decode())),
   );

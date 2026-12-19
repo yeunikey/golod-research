@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { mountMap, layers, colors, visible } from "../map.mjs";
+import { mountMap, landscapes, layers, colors, visible } from "../map.mjs";
 import places from "../places.json";
 import chapters from "../chapters.json";
 import { Sheet } from "./content";
@@ -139,6 +139,32 @@ function Chapter({ year, count, playing, speed, change }) {
     </div>
   );
 }
+function LandscapeRail({ land, done }) {
+  const rail = useRef(null);
+  useEffect(() => {
+    rail.current
+      .querySelector("[aria-current]")
+      .scrollIntoView({ block: "nearest", inline: "center" });
+  }, [land]);
+  return (
+    <footer className="land-rail" aria-label="Природные объекты">
+      <div ref={rail}>
+        {landscapes.map((item) => (
+          <a
+            key={item.key}
+            href={"#" + item.key}
+            aria-current={land === item ? "location" : undefined}
+          >
+            {item.name}
+          </a>
+        ))}
+      </div>
+      <button onClick={done}>
+        К событиям <span>×</span>
+      </button>
+    </footer>
+  );
+}
 function Share({ link, close }) {
   const ref = useRef(null),
     [png, setPng] = useState("");
@@ -155,7 +181,10 @@ function Share({ link, close }) {
       </button>
       <h2>QR-код страницы</h2>
       {png && <img alt="QR-код" src={png} />}
-      <p>{link}</p>Откройте с телефона в той же сети.
+      <p>{link}</p>
+      {link.startsWith("https://")
+        ? "Наведите камеру телефона на код."
+        : "Откройте с телефона в той же сети."}
       <br />
       <a download="asharshylyk.png" href={png}>
         Скачать PNG
@@ -176,6 +205,8 @@ export default function Atlas() {
     camera = useRef(null);
   const [speed, setSpeed] = useState(1),
     [explicit, setExplicit] = useState(false);
+  const [art, setArt] = useState(true);
+  const land = landscapes.find((item) => item.key === page);
   const enabled =
     !explicit && year >= 1929 && year <= 1931 ? [...active, 2] : active;
   const compact = playing || fold;
@@ -230,14 +261,16 @@ export default function Atlas() {
   useEffect(
     () =>
       camera.current.update({
-        active: enabled,
-        year,
+        active: land ? [] : enabled,
+        land,
+        art,
+        year: land ? 0 : year,
         point,
         fold: compact,
         playing,
         speed,
       }),
-    [active, year, point, compact, playing, speed, explicit, page],
+    [active, year, point, compact, playing, speed, explicit, page, art],
   );
   useEffect(() => {
     const pause = () => {
@@ -285,7 +318,7 @@ export default function Atlas() {
     setLink(address + location.hash);
   };
   const migration =
-    active.includes(1) && (!year || year === 1930 || year === 1931);
+    !land && active.includes(1) && (!year || year === 1930 || year === 1931);
   const count = places.filter((_, i) => visible(i, enabled, year)).length;
   return (
     <main
@@ -294,14 +327,19 @@ export default function Atlas() {
         (compact ? "fold " : "") +
         (playing ? "playing " : "") +
         (point >= 0 ? "place-open " : "") +
-        (year ? "dated" : "")
+        (land ? "land-view" : year ? "dated" : "")
       }
     >
       <div className="surface" aria-label="Карта Казахстана">
         <div className="base">
           <img src="/atlas.svg" alt="" />
           <img className="relief" src="/relief.webp" alt="" />
+          <img className="wash" src="/geo/wash.webp" alt="" />
         </div>
+        <canvas className="landscape" aria-hidden="true" />
+      </div>
+      <div className="map-scale" title="Масштаб в центре карты">
+        <span />
       </div>
       <div className="zones" aria-hidden="true" />
       <div className="labels" />
@@ -325,7 +363,7 @@ export default function Atlas() {
           <a
             className={
               page === k ||
-              (!k && point >= 0) ||
+              (!k && (point >= 0 || land)) ||
               (k === "archive" && /^(photo|doc|60|65)/.test(page)) ||
               (k === "scene0" && page.startsWith("scene"))
                 ? "active"
@@ -385,6 +423,18 @@ export default function Atlas() {
                 </a>
               ) : null,
             )}
+            {landscapes
+              .filter((item) => clean(item.name).includes(clean(query.trim())))
+              .map((item) => (
+                <a
+                  key={item.key}
+                  href={"#" + item.key}
+                  onClick={() => setQuery("")}
+                >
+                  {item.name}
+                  <small>Ландшафт</small>
+                </a>
+              ))}
           </div>
         )}
         <h1>Ашаршылық</h1>
@@ -395,28 +445,30 @@ export default function Atlas() {
           </svg>
           Смотреть хронологию <span>1:23</span>
         </a>
-        <div id="layers">
-          {layers.map((name, i) => (
-            <label key={i}>
-              <i style={{ "--c": colors[i] }} />
-              {name}
-              <input
-                type="checkbox"
-                checked={enabled.includes(i)}
-                onChange={() => {
-                  setPlaying(false);
-                  setExplicit(true);
-                  setActive(
-                    enabled.includes(i)
-                      ? enabled.filter((n) => n !== i)
-                      : [...enabled, i],
-                  );
-                  if (point >= 0) close();
-                }}
-              />
-            </label>
-          ))}
-        </div>
+        {!land && (
+          <div id="layers">
+            {layers.map((name, i) => (
+              <label key={i}>
+                <i style={{ "--c": colors[i] }} />
+                {name}
+                <input
+                  type="checkbox"
+                  checked={enabled.includes(i)}
+                  onChange={() => {
+                    setPlaying(false);
+                    setExplicit(true);
+                    setActive(
+                      enabled.includes(i)
+                        ? enabled.filter((n) => n !== i)
+                        : [...enabled, i],
+                    );
+                    if (point >= 0) close();
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        )}
         {migration && (
           <div className="legend">
             <b>Переселение · 1930–1931</b>
@@ -427,11 +479,64 @@ export default function Atlas() {
             Направления показаны условно.
           </div>
         )}
-        <p>
-          Цвет объединяет близкие события одной темы. Насыщенность не указывает
-          на число жертв. Границы современные.
-        </p>
-        {!year && point < 0 && (
+        <div className="map-kind" role="group" aria-label="Оформление карты">
+          <button aria-pressed={art} onClick={() => setArt(true)}>
+            <svg
+              viewBox="0 0 24 18"
+              width="21"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.55"
+              aria-hidden="true"
+            >
+              <path d="M1 16 10 2l5 8 3-4 5 10ZM6 9l3-1 2 2 2-3M15 10l3 6M2 16h20" />
+            </svg>
+            Гравюра
+          </button>
+          <button aria-pressed={!art} onClick={() => setArt(false)}>
+            <svg
+              viewBox="0 0 24 20"
+              width="21"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.55"
+              aria-hidden="true"
+            >
+              <path d="M1 7 12 1l11 6-11 6ZM1 11l11 6 11-6" />
+            </svg>
+            Рельеф
+          </button>
+        </div>
+        {land ? (
+          <>
+            <button className="land-link" onClick={() => change(year)}>
+              ← Вернуться к событиям
+            </button>
+            <p>
+              Горы отмечены по перепадам высот. Рисунки трав, деревьев и дюн
+              обозначают природные зоны. Приближайте карту, чтобы увидеть больше
+              деталей.
+            </p>
+            <p>
+              Границы современные. Берег Арала показан по данным конца 1950-х
+              годов.
+            </p>
+          </>
+        ) : (
+          <>
+            <a className="land-link" href="#landscape">
+              Только ландшафт <span>→</span>
+            </a>
+            <p>
+              Цвет объединяет близкие события одной темы. Насыщенность не
+              указывает на число жертв. Границы современные. Арал показан по
+              контуру конца 1950-х.
+            </p>
+          </>
+        )}
+        {!year && point < 0 && !land && (
           <a className="plate" href="#scene4">
             <img src="/image2.png" alt="Беженцы в степи" />
             <span>
@@ -457,7 +562,9 @@ export default function Atlas() {
             key={n}
             onClick={() => {
               setPlaying(false);
-              camera.current.zoom(n);
+              if (!n && land && land.key !== "landscape")
+                location.hash = "landscape";
+              else camera.current.zoom(n);
             }}
             title={["Приблизить", "Отдалить", "Вся карта"][i]}
           >
@@ -468,18 +575,22 @@ export default function Atlas() {
       {year > 0 && !page && (
         <Chapter {...{ year, count, playing, speed, change }} />
       )}
-      {!year && !count && point < 0 && (
+      {!land && !year && !count && point < 0 && (
         <div className="yearNote">Выберите слои карты</div>
       )}
-      <Timeline
-        {...{ year, change, playing, speed, setSpeed }}
-        setPlaying={(next) => {
-          if (!next) setFold(innerWidth > 950);
-          setPlaying(next);
-        }}
-      />
+      {land ? (
+        <LandscapeRail land={land} done={() => change(year)} />
+      ) : (
+        <Timeline
+          {...{ year, change, playing, speed, setSpeed }}
+          setPlaying={(next) => {
+            if (!next) setFold(innerWidth > 950);
+            setPlaying(next);
+          }}
+        />
+      )}
       <Guide />
-      {page && <Sheet key={page} {...{ page, point, close, share }} />}
+      {page && !land && <Sheet key={page} {...{ page, point, close, share }} />}
       {link && <Share link={link} close={() => setLink("")} />}
     </main>
   );

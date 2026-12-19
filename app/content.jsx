@@ -525,11 +525,65 @@ function About() {
         Историк, архивист и демограф — три режима одной модели.
       </p>
       <p>
-        Контуры, гидрография и рельеф · Natural Earth, World Atlas. Цифры и
-        ссылки ниже приведены по рабочему документу. Пункты 3 и 4 пока не
-        содержат полных библиографических данных.
+        Цифры и ссылки в списке исторических материалов приведены по рабочему
+        документу. Пункты 3 и 4 пока не содержат полных библиографических
+        данных.
       </p>
       <h3>Источники</h3>
+      <h4>Картография и ландшафт</h4>
+      <p>
+        В режиме «Гравюра» хребты, дюны, лес и степь обозначены рисунками. В
+        режиме «Рельеф» видна сама поверхность. Формы суши и природные зоны
+        служат современными ориентирами. На карте сохранён исторический контур
+        Арала конца 1950-х годов. Положение отдельных берегов в 1930-е могло
+        отличаться. Озеро Зайсан показано по современному контуру вместе с
+        Бухтарминским водохранилищем. За пределами региона использована обзорная
+        карта World Atlas и Natural Earth. Масштабная линейка рассчитана для
+        широты центра экрана.
+      </p>
+      <p>
+        <a
+          href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Natural Earth · гидрография 1:10 000 000
+        </a>
+        <a
+          href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Границы стран
+        </a>
+        <a
+          href="https://ecoregions.appspot.com/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          RESOLVE · Ecoregions 2017
+        </a>
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          CC BY 4.0
+        </a>
+        Природные зоны обобщены и перекрашены по данным Dinerstein и др., 2017.
+      </p>
+      <p>
+        <a
+          href="https://registry.opendata.aws/terrain-tiles/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Mapzen · Terrain Tiles
+        </a>
+        Высотная модель GMTED2010 и SRTM предоставлена Геологической службой
+        США. ETOPO1 — NOAA. Данные Европы включают EU-DEM, Copernicus.
+      </p>
+      <h4>Исторические материалы</h4>
       {archive.p.slice(91).map((s, i) =>
         i >= 7 ? (
           <a

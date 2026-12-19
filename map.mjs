@@ -3,6 +3,7 @@ import chapters from "./chapters.json";
 import places from "./places.json";
 import { createHeatmap } from "./heatmap.mjs";
 import { arrangePrints } from "./print-layout.mjs";
+import { createLandscape } from "./cartography/landscape.mjs";
 export const colors = ["#a63d2d", "#007997", "#c07717", "#665191", "#23644c"];
 export const layers = [
   "Голод и смертность",
@@ -18,22 +19,76 @@ const world = ([lon, lat]) => [
     (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI,
 ];
 const origin = world([67, 48]);
+// Each link opens a landscape extent. Spans are in degrees of longitude.
+export const landscapes = [
+  ["landscape", "Казахстан", 67, 48.2, 46],
+  ["altai", "Алтай", 85.7, 49.5, 11],
+  ["tian-shan", "Тянь-Шань", 78.5, 42.35, 12],
+  ["saryarka", "Сарыарка", 71.23, 48.93, 18],
+  ["kyzylkum", "Кызылкум", 64.2, 42.5, 13],
+  ["aral", "Арал", 59.65, 45.2, 13],
+  ["balkhash", "Балхаш", 75.95, 46.1, 12],
+].map(([key, name, lon, lat, span]) => ({
+  key,
+  name,
+  pos: world([lon, lat]),
+  span,
+}));
 const points = places.map((p) => world(p.pos));
 const flowDelay = (id) => 560 + (id - 9) * 245;
 const flowDuration = 2650;
 const labels = [
   [63, 56.3, "РОССИЯ"],
   [66, 46.6, "ҚАЗАҚСТАН"],
-  [48.9, 42.4, "Каспийское море"],
+  [50.3, 42.2, "Каспийское море", "water", 12, -16],
   [86, 42, "КИТАЙ"],
   [65, 42, "УЗБЕКИСТАН"],
   [76.5, 41, "КЫРГЫЗСТАН"],
   [61.4, 38.3, "ТУРКМЕНИСТАН"],
-  [60.5, 45.4, "Арал"],
-  [74.3, 46.35, "Балхаш"],
-  [55, 52.6, "Урал"],
-  [78, 52.9, "Иртыш"],
-].map(([x, y, t], i) => ({ pos: world([x, y]), t, i }));
+  [59.65, 45.2, "Арал", "water", 16, -16],
+  [76, 46.64, "оз. Балхаш", "water", 22, 4],
+  [51.555, 48.277, "Урал", "water", 29, -82],
+  [76.591, 52.787, "Иртыш", "water", 29, 55],
+  [63.698, 45.751, "Сырдарья", "water", 31, 9],
+  [67.948, 54.194, "Ишим", "water", 42, -41],
+  [63.744, 53.838, "Тобол", "water", 49, -84],
+  [76.174, 44.821, "Или", "water", 36, 31],
+  [62.17, 40.541, "Амударья", "water", 39, 67],
+  [77.27, 42.44, "Иссык-Куль", "water", 52, -4],
+  [81.71, 46.12, "Алаколь", "water", 76, 33],
+  [84.15, 47.95, "Зайсан", "water", 39, 23],
+  [85.74, 48.75, "Маркаколь", "water", 72, -15],
+  [81, 46.58, "Сасыкколь", "water", 96, 3],
+  [81.774, 50.26, "Иртыш", "water", 58, 9],
+  [86.303, 49.64, "Катунь", "water", 82, -9],
+  [68.92, 50.45, "Тенгиз", "water", 53, -13],
+  [73.28, 53.23, "Селетытениз", "water", 89, 4],
+  [64.84, 52.72, "Кушмурун", "water", 91, -53],
+  [68.7, 53.3, "Казахская степь", "region", 15, -4],
+  [84.95, 49.52, "Алтай", "region", 13, -21],
+  [78.5, 41.68, "Тянь-Шань", "region", 16, -11],
+  [55.55, 43.52, "Устюрт", "region", 16, -12],
+  [64.2, 42.5, "Кызылкум", "dunes", 19, -12],
+  [70.2, 45.52, "Бетпак-Дала", "dunes", 25, -6],
+  [71.23, 48.93, "Сарыарка", "region", 28, -12],
+  [82.65, 47.38, "Тарбагатай", "region", 32, 5],
+  [80.19, 45.1, "Жетысуский Алатау", "region", 58, -12],
+  [59.45, 38.92, "Каракумы", "dunes", 22, -14],
+  [72.12, 40.6, "Ферганская долина", "region", 54, -3],
+  [57.62, 46.39, "Туранская низменность", "region", 66, -22],
+  [58.84, 54.35, "Южный Урал", "region", 23, -57],
+  [68.61, 43.82, "Каратау", "region", 47, 32],
+  [48.24, 46.19, "Дельта Волги", "region", 53, -8],
+  [86.07, 44.9, "Джунгарская котловина", "region", 71, -9],
+  [83.68, 44, "Боро-Хоро", "region", 81, -3],
+].map(([x, y, t, kind = "", min = 0, angle = 0], i) => ({
+  pos: world([x, y]),
+  t,
+  i,
+  kind,
+  min,
+  angle,
+}));
 export function visible(id, active, year) {
   const p = places[id],
     [start, end = start] = p.date.split("–").map(Number);
@@ -63,6 +118,7 @@ export function mountMap(root) {
     selected = -1,
     previous = null;
   const heatmap = createHeatmap(root.querySelector(".zones"));
+  const landscape = createLandscape(root);
   let flowFrame = 0,
     flowStart = 0,
     flowRunning = false;
@@ -84,6 +140,19 @@ export function mountMap(root) {
     );
   }
   function stage(year) {
+    if (opts.land) {
+      const {
+        pos: [a, b],
+        span,
+      } = opts.land;
+      const side = w > 950 && !opts.fold ? (w <= 1100 ? 315 : 351) : 0;
+      const d = Math.min((w - side) / span, (h - 145) / (span * 0.54), 155);
+      return border(
+        { x: (side + w) / 2 - a * d, y: h * 0.48 - b * d, d },
+        w,
+        h,
+      );
+    }
     if (!year) return home(opts.active.includes(1));
     if (year === 1930) {
       if (w <= 950) return home(true);
@@ -227,6 +296,7 @@ export function mountMap(root) {
     base.style.transform =
       "translate3d(" + v.x + "px," + v.y + "px,0) scale(" + v.d / 30 + ")";
     heatmap.move(v);
+    landscape.move(v, w, h, opts.art);
     const blocked = [...printBoxes];
     const fits = ([l, t, r, b]) =>
       l > 3 &&
@@ -324,12 +394,37 @@ export function mountMap(root) {
         label.style.top = k - y + "px";
       }
     }
-    for (const { pos, i, t, el } of captions) {
-      const [x, y] = coordinates(pos),
-        r = t.length * (mobile ? 4 : 6.1);
+    blocked.push([
+      w - (mobile ? 52 : 70),
+      mobile ? 120 : h / 2 - 100,
+      w,
+      mobile ? 238 : h / 2 + 65,
+    ]);
+    if (!mobile && !opts.fold)
+      blocked.push([
+        0,
+        0,
+        w <= 1100 ? 290 : 320,
+        root.querySelector("aside").offsetHeight + 20,
+      ]);
+    for (const { pos, i, t, el, min, angle } of captions) {
+      const focal = !!opts.land && t.includes(opts.land.name);
+      el.classList.toggle("focal", focal);
+      const [x, y] = coordinates(pos);
+      const radius = t.length * (focal ? 7 : mobile && !opts.land ? 4.1 : 5.55),
+        theta = (angle * Math.PI) / 180;
+      const r = radius * Math.cos(theta) + 5,
+        b = radius * Math.abs(Math.sin(theta)) + 9;
+      const rect = [x - r, y - b, x + r, y + b];
       el.hidden =
         (flows.length > 0 && (i === 1 || i === 3 || i === 4 || i === 5)) ||
-        !(fits([x - r, y - 10, x + r, y + 10]) && (i < 7 || v.d > 35));
+        (v.d < min &&
+          !(
+            opts.land &&
+            (t.includes(opts.land.name) || (v.d > 7 && min <= 22))
+          )) ||
+        !fits(rect);
+      if (!el.hidden) blocked.push(rect);
       el.style.left = x + "px";
       el.style.top = y + "px";
     }
@@ -391,8 +486,8 @@ export function mountMap(root) {
   const captions = labels.map((s) => {
     const el = document.createElement("span");
     el.textContent = s.t;
-    el.className =
-      s.i === 1 ? "country" : [2, 7, 8, 9, 10].includes(s.i) ? "water" : "";
+    el.className = s.i === 1 ? "country" : s.kind;
+    el.style.setProperty("--angle", s.angle + "deg");
     texts.append(el);
     return { ...s, el };
   });
@@ -524,11 +619,11 @@ export function mountMap(root) {
     if (selected >= 0 && (old !== selected || prev?.fold !== opts.fold)) {
       if (old < 0) previous = v;
       focus(selected);
-    } else if (prev?.year !== opts.year) {
+    } else if (prev?.year !== opts.year || prev?.land !== opts.land) {
       previous = null;
       setCamera(
         stage(opts.year),
-        opts.year ? 1450 / opts.speed : 650,
+        opts.land ? 1120 : opts.year ? 1450 / opts.speed : 650,
         opts.playing,
       );
     } else if (old >= 0 && selected < 0 && previous) {
@@ -621,6 +716,7 @@ export function mountMap(root) {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(flowFrame);
       heatmap.destroy();
+      landscape.destroy();
       pins.replaceChildren();
       texts.replaceChildren();
       paths.replaceChildren();

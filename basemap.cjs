@@ -13,7 +13,7 @@ const path = (r, closed = true) =>
   "M" + r.map(xy).join("L") + (closed ? "Z" : "");
 const countries = feature(world, world.objects.countries).features;
 let svg =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5160 5160" width="5160" height="5160"><defs><linearGradient id="kaz" x2=".34" y2=".95"><stop stop-color="#fff6db"/><stop offset=".5" stop-color="#f8ebc9"/><stop offset="1" stop-color="#ecd1aa"/></linearGradient></defs><rect width="5160" height="5160" fill="#c4dadb"/>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5160 5160" width="5160" height="5160"><defs><linearGradient id="kaz" x2=".34" y2=".95"><stop stop-color="#fff6db"/><stop offset=".5" stop-color="#f8ebc9"/><stop offset="1" stop-color="#ecd1aa"/></linearGradient></defs><rect width="5160" height="5160" fill="#a4c7c6"/>';
 let outline = "";
 for (const f of countries) {
   const polys =
@@ -40,7 +40,7 @@ for (const f of countries) {
     continue;
   }
   svg +=
-    '<path fill="#ebeadf" fill-rule="evenodd" stroke="#b2a995" stroke-width="1.35" d="' +
+    '<path fill="#f0e2c5" fill-rule="evenodd" stroke="#b6936b" stroke-width="1.35" d="' +
     d +
     '"/>';
 }
@@ -53,8 +53,8 @@ hydro.forEach((rings, i) => {
     '<path d="' +
     rings.map((r) => path(r, !i)).join("") +
     '" fill="' +
-    (i ? "none" : "#a2c9d0") +
-    '" stroke="#8cb6c0" stroke-width="' +
+    (i ? "none" : "#9cbebd") +
+    '" stroke="#638c93" stroke-width="' +
     (i ? 1.35 : 0.85) +
     '"/>';
 });

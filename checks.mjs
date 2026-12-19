@@ -115,11 +115,23 @@ try {
     };
     await page.goto(base);
     await page.waitForSelector(".pin b");
+    await page.waitForSelector(".landscape[data-state=ready][data-mode=art]");
+    assert.match(await page.textContent(".map-scale span"), /^\d+ км$/);
     await shot("map");
     assert.equal(await count(), 22);
     assert.equal(await page.locator(".flows g").count(), 9);
     assert(!/umap/i.test(await page.innerText("body")));
     const start = await zoom();
+    const waitHome = () =>
+      page.waitForFunction(
+        (initial) =>
+          Math.abs(
+            new DOMMatrix(
+              getComputedStyle(document.querySelector(".base")).transform,
+            ).a - initial,
+          ) < 0.001,
+        start,
+      );
     for (let i = 0; i < 6; i++)
       await page.locator("#zoom button").nth(1).click();
     await sleep(410);
@@ -135,9 +147,51 @@ try {
     await sleep(350);
     assert((await zoom()) > 0);
     await page.locator("#zoom button").last().click();
-    await sleep(650);
+    await waitHome();
     assert(Math.abs((await zoom()) - start) < 0.001);
     if (small) await click("#toggle");
+    await page.locator(".map-kind button").nth(1).click();
+    await page.waitForSelector(".landscape[data-mode=terrain]");
+    await click(".map-kind button");
+    await page.waitForSelector(".landscape[data-mode=art]");
+    await click("a.land-link");
+    await page.waitForSelector(".land-rail");
+    assert.equal(await count(), 0);
+    assert.equal(await page.locator(".flows g").count(), 0);
+    await click('.land-rail a[href="#altai"]');
+    await page.waitForSelector('.land-rail a[aria-current][href="#altai"]');
+    await sleep(1350);
+    assert((await zoom()) > start * 3);
+    assert.equal(await page.innerText(".labels .focal"), "Алтай");
+    if (!small) {
+      await page.waitForFunction(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((e) => /\/geo\/\d+-\d+\.webp/.test(e.name)),
+      );
+    }
+    await shot("altai");
+    await click("#share");
+    await page.waitForSelector("#code img");
+    assert.equal(
+      await decode(
+        Buffer.from(
+          (await page.getAttribute("#code img", "src")).split(",")[1],
+          "base64",
+        ),
+      ),
+      base + "#altai",
+    );
+    await click("#code .close");
+    await click(".land-rail button");
+    await page.waitForSelector(".pin b");
+    await waitHome();
+    assert(Math.abs((await zoom()) - start) < 0.001);
+    if (small) await click("#toggle");
+    log(
+      width,
+      "engraving, terrain, physical atlas, Altai QR and return to events passed",
+    );
     await page.locator("label").nth(2).click();
     assert.equal(await count(), 32);
     assert.equal(await page.locator(".heat:not(.gone)").count(), 5);
@@ -163,15 +217,7 @@ try {
     await page.waitForSelector("#sheet[open]");
     assert.match(await page.innerText("#sheet"), /1 500/);
     await close();
-    await page.waitForFunction(
-      (start) =>
-        Math.abs(
-          new DOMMatrix(
-            getComputedStyle(document.querySelector(".base")).transform,
-          ).a - start,
-        ) < 0.001,
-      start,
-    );
+    await waitHome();
     assert(Math.abs((await zoom()) - start) < 0.001);
     await click('.pin[href="#point9"] b');
     await page.waitForSelector("#sheet[open]");
