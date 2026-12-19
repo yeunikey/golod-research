@@ -1,0 +1,486 @@
+"use client";
+import { useState, useRef, useEffect } from "react";
+import { mountMap, layers, colors, visible } from "../map.mjs";
+import places from "../places.json";
+import chapters from "../chapters.json";
+import { Sheet } from "./content";
+import { Guide } from "./guide";
+import { ArchivePrints } from "./prints";
+import QR from "qrcode";
+
+const pages = [
+  ["", "Карта"],
+  ["time", "Хронология"],
+  ["archive", "Фотоархив"],
+  ["scene0", "3D-сцены"],
+  ["about", "О проекте"],
+];
+const years = Array.from({ length: 9 }, (_, i) => 1925 + i);
+const yearFromHash = (key) =>
+  /^year(192[5-9]|193[0-3])$/.test(key) ? Number(key.slice(4)) : 0;
+const clean = (s) =>
+  s
+    .toLowerCase()
+    .replaceAll("қ", "к")
+    .replaceAll("ғ", "г")
+    .replaceAll("ң", "н")
+    .replaceAll("і", "и")
+    .replaceAll("ө", "о")
+    .replaceAll("ұ", "у");
+function Timeline({ year, change, playing, setPlaying, speed, setSpeed }) {
+  return (
+    <footer>
+      <button
+        className="play"
+        aria-label={playing ? "Пауза" : "Воспроизвести годы"}
+        onClick={() => {
+          if (!playing && (!year || year === 1933)) change(1925);
+          setPlaying(!playing);
+        }}
+      >
+        {playing ? (
+          <svg width="12" height="14" viewBox="0 0 12 14">
+            <path d="M0 0H4V14H0ZM8 0H12V14H8Z" fill="currentColor" />
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 14 14">
+            <path d="M2 0L14 7 2 14Z" fill="currentColor" />
+          </svg>
+        )}
+      </button>
+      <button
+        className="every"
+        data-y="0"
+        aria-pressed={!year}
+        onClick={() => change(0)}
+      >
+        Все годы
+      </button>
+      <div className="rail">
+        <input
+          aria-label="Год"
+          type="range"
+          min={1925}
+          max={1933}
+          step={1}
+          value={year || 1925}
+          style={{ "--fill": ((year || 1925) - 1925) * 12.5 + "%" }}
+          onChange={(e) => change(Number(e.target.value))}
+          onClick={(e) => {
+            if (!year) change(+e.target.value);
+          }}
+        />
+        <div>
+          {years.map((y) => (
+            <button
+              data-y={y}
+              className={year === y ? "active" : ""}
+              key={y}
+              onClick={() => change(y)}
+            >
+              {y}
+            </button>
+          ))}
+        </div>
+      </div>
+      <button
+        className="speed"
+        title="Скорость показа"
+        onClick={() => setSpeed(speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1)}
+      >
+        {speed}×
+      </button>
+    </footer>
+  );
+}
+function Chapter({ year, count, playing, speed, change }) {
+  const scene = chapters[year - 1925];
+  return (
+    <div
+      key={year}
+      className="story"
+      aria-live="polite"
+      style={{ "--duration": (year === 1930 ? 11 : 9) / speed + "s" }}
+    >
+      <div className="chapter">
+        <div className="dateline">
+          <b>{year}</b>
+          <span>{scene.city}</span>
+        </div>
+        <h3>{scene.title}</h3>
+        <p>{scene.body}</p>
+        {count === 0 && <small>События скрыты фильтром слоёв</small>}
+        <div className="chapterTools">
+          <a href={"#" + (scene.detail || "point" + scene.id)}>
+            {year === 1930 ? "Данные о миграции" : "Подробнее"} ↗
+          </a>
+          {scene.href && (
+            <a href={scene.href} target="_blank" rel="noreferrer">
+              Источник ↗
+            </a>
+          )}
+          <span />
+          {year > 1925 && (
+            <button
+              aria-label="Предыдущий год"
+              onClick={() => change(year - 1)}
+            >
+              ‹
+            </button>
+          )}
+          {year < 1933 && (
+            <button aria-label="Следующий год" onClick={() => change(year + 1)}>
+              ›
+            </button>
+          )}
+        </div>
+        {playing && <i className="elapsed" />}
+      </div>
+    </div>
+  );
+}
+function Share({ link, close }) {
+  const ref = useRef(null),
+    [png, setPng] = useState("");
+  useEffect(() => {
+    const e = ref.current;
+    e.showModal();
+    QR.toDataURL(link, { width: 600, margin: 4 }).then(setPng);
+    return () => e.close();
+  }, [link]);
+  return (
+    <dialog id="code" ref={ref} onCancel={close}>
+      <button className="close" aria-label="Закрыть" onClick={close}>
+        ×
+      </button>
+      <h2>QR-код страницы</h2>
+      {png && <img alt="QR-код" src={png} />}
+      <p>{link}</p>Откройте с телефона в той же сети.
+      <br />
+      <a download="asharshylyk.png" href={png}>
+        Скачать PNG
+      </a>
+    </dialog>
+  );
+}
+export default function Atlas() {
+  const [page, setPage] = useState(""),
+    [query, setQuery] = useState(""),
+    [active, setActive] = useState([0, 1, 3, 4]),
+    [year, setYear] = useState(0),
+    [fold, setFold] = useState(false),
+    [playing, setPlaying] = useState(false),
+    [link, setLink] = useState("");
+  const returnTo = useRef(""),
+    root = useRef(null),
+    camera = useRef(null);
+  const [speed, setSpeed] = useState(1),
+    [explicit, setExplicit] = useState(false);
+  const enabled =
+    !explicit && year >= 1929 && year <= 1931 ? [...active, 2] : active;
+  const compact = playing || fold;
+
+  const point =
+    /^point\d+$/.test(page) && places[+page.slice(5)] ? +page.slice(5) : -1;
+  const change = (n, auto = false) => {
+    returnTo.current = "";
+    if (!auto) setPlaying(false);
+    setYear(n);
+    setPage("");
+    window.history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + (n ? "#year" + n : ""),
+    );
+  };
+  const close = () => {
+    location.hash = returnTo.current || (year ? "year" + year : "");
+    returnTo.current = "";
+  };
+  useEffect(() => {
+    const update = () => {
+      const key = location.hash.slice(1),
+        y = yearFromHash(key);
+      if (!/^(photo|scene)\d$/.test(key)) returnTo.current = "";
+      if (key === "watch") {
+        setActive([0, 1, 3, 4]);
+        setExplicit(false);
+        setFold(false);
+        setPlaying(true);
+        setQuery("");
+        setLink("");
+        change(1925, true);
+        return;
+      }
+      setPage(y ? "" : key);
+      if (y || !key) setYear(y);
+      if (innerWidth <= 950) setFold(false);
+      setPlaying(false);
+      setQuery("");
+      setLink("");
+    };
+    update();
+    window.addEventListener("hashchange", update);
+    camera.current = mountMap(root.current);
+    return () => {
+      window.removeEventListener("hashchange", update);
+      camera.current.destroy();
+    };
+  }, []);
+  useEffect(
+    () =>
+      camera.current.update({
+        active: enabled,
+        year,
+        point,
+        fold: compact,
+        playing,
+        speed,
+      }),
+    [active, year, point, compact, playing, speed, explicit, page],
+  );
+  useEffect(() => {
+    const pause = () => {
+      if (playing) {
+        setFold(innerWidth > 950);
+        setPlaying(false);
+      }
+    };
+    const key = (e) => {
+      if (e.target.matches("input,textarea,button,a") || page || link) return;
+      if (e.key === " ") {
+        e.preventDefault();
+        if (!playing && (!year || year === 1933)) change(1925);
+        setPlaying(!playing);
+      } else if (e.key === "ArrowRight" && year < 1933)
+        change(year ? year + 1 : 1925);
+      else if (e.key === "ArrowLeft" && year > 1925) change(year - 1);
+    };
+    const surface = root.current.querySelector(".surface");
+    surface.addEventListener("pointerdown", pause);
+    surface.addEventListener("wheel", pause, { passive: true });
+    window.addEventListener("keydown", key);
+    return () => {
+      surface.removeEventListener("pointerdown", pause);
+      surface.removeEventListener("wheel", pause);
+      window.removeEventListener("keydown", key);
+    };
+  }, [year, playing, page, link]);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(
+      () => {
+        if (year === 1933) setPlaying(false);
+        else change(year + 1, true);
+      },
+      (year === 1930 ? 11000 : 9000) / speed,
+    );
+    return () => clearTimeout(timer);
+  }, [playing, year, speed]);
+  const share = async () => {
+    setPlaying(false);
+    const address = ["localhost", "127.0.0.1"].includes(location.hostname)
+      ? await (await fetch("/link")).text()
+      : location.origin + "/";
+    setLink(address + location.hash);
+  };
+  const migration =
+    active.includes(1) && (!year || year === 1930 || year === 1931);
+  const count = places.filter((_, i) => visible(i, enabled, year)).length;
+  return (
+    <main
+      ref={root}
+      className={
+        (compact ? "fold " : "") +
+        (playing ? "playing " : "") +
+        (point >= 0 ? "place-open " : "") +
+        (year ? "dated" : "")
+      }
+    >
+      <div className="surface" aria-label="Карта Казахстана">
+        <div className="base">
+          <img src="/atlas.svg" alt="" />
+          <img className="relief" src="/relief.webp" alt="" />
+        </div>
+      </div>
+      <div className="zones" aria-hidden="true" />
+      <div className="labels" />
+      <svg className="flows" aria-hidden="true" />
+      <div className="pins" />
+      {(point >= 0 ||
+        (!page &&
+          year > 0 &&
+          visible(chapters[year - 1925].id, enabled, year))) && (
+        <ArchivePrints
+          key={"prints-" + (point >= 0 ? page : year)}
+          point={point}
+          year={year}
+          remember={() => {
+            returnTo.current = point >= 0 ? page : "year" + year;
+          }}
+        />
+      )}
+      <nav>
+        {pages.map(([k, v]) => (
+          <a
+            className={
+              page === k ||
+              (!k && point >= 0) ||
+              (k === "archive" && /^(photo|doc|60|65)/.test(page)) ||
+              (k === "scene0" && page.startsWith("scene"))
+                ? "active"
+                : ""
+            }
+            href={"#" + k}
+            key={k}
+          >
+            {v}
+          </a>
+        ))}
+      </nav>
+      <button id="share" onClick={share}>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        >
+          <path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM9 9h3v3h3v3m-6-3v3h3m3-6v1" />
+        </svg>
+        QR-код
+      </button>
+      <aside>
+        <div className="search">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="10" cy="10" r="7" />
+            <path d="M15 15l6 6" />
+          </svg>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Поиск мест и событий"
+          />
+        </div>
+        {query && (
+          <div className="results">
+            {places.map((a, i) =>
+              clean(
+                a.title + " " + a.label + " " + layers[a.k] + " " + a.date,
+              ).includes(clean(query.trim())) ? (
+                <a key={i} href={"#point" + i} onClick={() => setQuery("")}>
+                  {a.label}
+                  <small>
+                    {layers[a.k]} · {a.date}
+                  </small>
+                </a>
+              ) : null,
+            )}
+          </div>
+        )}
+        <h1>Ашаршылық</h1>
+        <div className="subtitle">Голод в Казахстане, 1930–1933</div>
+        <a className="watch" href="#watch">
+          <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M2 0L14 7 2 14Z" fill="currentColor" />
+          </svg>
+          Смотреть хронологию <span>1:23</span>
+        </a>
+        <div id="layers">
+          {layers.map((name, i) => (
+            <label key={i}>
+              <i style={{ "--c": colors[i] }} />
+              {name}
+              <input
+                type="checkbox"
+                checked={enabled.includes(i)}
+                onChange={() => {
+                  setPlaying(false);
+                  setExplicit(true);
+                  setActive(
+                    enabled.includes(i)
+                      ? enabled.filter((n) => n !== i)
+                      : [...enabled, i],
+                  );
+                  if (point >= 0) close();
+                }}
+              />
+            </label>
+          ))}
+        </div>
+        {migration && (
+          <div className="legend">
+            <b>Переселение · 1930–1931</b>
+            <div>
+              <i />
+              Чем толще линия, тем больше хозяйств.
+            </div>
+            Направления показаны условно.
+          </div>
+        )}
+        <p>
+          Цвет объединяет близкие события одной темы. Насыщенность не указывает
+          на число жертв. Границы современные.
+        </p>
+        {!year && point < 0 && (
+          <a className="plate" href="#scene4">
+            <img src="/image2.png" alt="Беженцы в степи" />
+            <span>
+              Беженцы в степи<small>Снимок Д. Багаева в 3D</small>
+            </span>
+            ›
+          </a>
+        )}
+      </aside>
+      <button
+        id="toggle"
+        aria-label="Слои карты"
+        onClick={() => {
+          setPlaying(false);
+          setFold(playing ? false : !fold);
+        }}
+      >
+        ‹
+      </button>
+      <div id="zoom">
+        {[1, -1, 0].map((n, i) => (
+          <button
+            key={n}
+            onClick={() => {
+              setPlaying(false);
+              camera.current.zoom(n);
+            }}
+            title={["Приблизить", "Отдалить", "Вся карта"][i]}
+          >
+            {["+", "−", "⌖"][i]}
+          </button>
+        ))}
+      </div>
+      {year > 0 && !page && (
+        <Chapter {...{ year, count, playing, speed, change }} />
+      )}
+      {!year && !count && point < 0 && (
+        <div className="yearNote">Выберите слои карты</div>
+      )}
+      <Timeline
+        {...{ year, change, playing, speed, setSpeed }}
+        setPlaying={(next) => {
+          if (!next) setFold(innerWidth > 950);
+          setPlaying(next);
+        }}
+      />
+      <Guide />
+      {page && <Sheet key={page} {...{ page, point, close, share }} />}
+      {link && <Share link={link} close={() => setLink("")} />}
+    </main>
+  );
+}

@@ -1,0 +1,44 @@
+{
+  "name": "golod-research",
+  "version": "1.0.0",
+  "description": "Ашаршылық · Интерактивный исторический атлас Казахстана",
+  "private": true,
+  "scripts": {
+    "test": "node checks.mjs",
+    "test:layout": "node print-test.mjs",
+    "test:story": "node story-test.mjs",
+    "preview:day": "node preview.mjs",
+    "build": "tsc -p backend && next build --webpack",
+    "start": "node build-api/main.js",
+    "preparedata": ".venv/Scripts/python.exe ai/atlas.py --prepare"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@nestjs/common": "^12.7.3",
+    "@nestjs/core": "^12.7.3",
+    "@nestjs/platform-express": "^12.7.3",
+    "express": "^5.3.0",
+    "jsqr": "^1.4.0",
+    "next": "^16.5.3",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "three": "^0.187.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "sharp": "^0.35.6",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,99 @@
+import photos from "../photos.json";
+import places from "../places.json";
+
+// Numbers refer to the original catalogue. A thematic pairing is not a
+// geolocation: the captions below distinguish context from dated evidence.
+const byYear = [[0], [0], [0, 7], [7], [0, 7], [4, 1], [4, 2], [2, 1], [3, 2]];
+const byPlace = {
+  0: [1, 4],
+  1: [2, 4],
+  2: [2, 1],
+  3: [2, 0],
+  4: [1, 2],
+  5: [2, 1],
+  6: [1, 2],
+  7: [4, 1],
+  8: [0, 2],
+  28: [7, 0],
+  29: [0, 7],
+  30: [3, 2],
+  31: [4, 2],
+};
+const captions = {
+  0: ["Перепись скота", "Казахстан · 1920–1930"],
+  1: ["В поисках еды", "Снимок эпохи · с. 60"],
+  2: ["Голод в степи", "Снимок эпохи · с. 60"],
+  3: ["Барак № 6", "Семей · 8 марта 1933"],
+  4: ["Беженцы в степи", "Д. Багаев · 1930-е"],
+  7: ["Портреты", "Интеллигенция · с. 65"],
+};
+
+export function ArchivePrints({ year, point, remember }) {
+  const ids =
+    point >= 0
+      ? (byPlace[point] ?? (places[point].k === 1 ? [4, 1] : [0, 7]))
+      : byYear[year - 1925];
+  return (
+    <div
+      className="prints"
+      role="group"
+      aria-label="Архивные материалы к сюжету"
+    >
+      {ids.map((id, i) => {
+        const [name, src, description] = photos[id];
+        const [title, subtitle] = captions[id];
+        const guarded = id === 3;
+        const open = guarded
+          ? "Открыть фото с тяжёлой сценой"
+          : "Открыть фотографию";
+        return (
+          <div
+            className="print"
+            data-photo={id}
+            key={id}
+            style={{ "--order": i }}
+          >
+            <a
+              className="paper"
+              href={"#photo" + id}
+              onClick={remember}
+              title={description}
+              aria-label={open + " · " + name + ". " + description}
+            >
+              {guarded ? (
+                <span className="negative">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 3l18 18M9 5.5Q10 5 12 5q6 0 10 7-1 2-3 4M6 7q-2 1-4 5 4 7 10 7 3 0 5-2M9.8 9.8a3 3 0 0 0 4.4 4.4" />
+                  </svg>
+                  Тяжёлая сцена
+                </span>
+              ) : (
+                <img src={src} alt="" draggable="false" />
+              )}
+              <span className="print-title">{title}</span>
+              <small>{subtitle}</small>
+            </a>
+            {!guarded && id < 5 && (
+              <a
+                className="print-model"
+                href={"#scene" + id}
+                onClick={remember}
+                aria-label={"Открыть в 3D · " + name}
+              >
+                3D
+              </a>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

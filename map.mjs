@@ -1,0 +1,629 @@
+// All geography uses the same flat 172° × 172° Mercator window as basemap.cjs.
+import chapters from "./chapters.json";
+import places from "./places.json";
+import { createHeatmap } from "./heatmap.mjs";
+import { arrangePrints } from "./print-layout.mjs";
+export const colors = ["#a63d2d", "#007997", "#c07717", "#665191", "#23644c"];
+export const layers = [
+  "Голод и смертность",
+  "Миграция",
+  "Восстания",
+  "Политика и Алаш",
+  "Архивные свидетельства",
+];
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const world = ([lon, lat]) => [
+  lon + 18,
+  157 -
+    (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI,
+];
+const origin = world([67, 48]);
+const points = places.map((p) => world(p.pos));
+const flowDelay = (id) => 560 + (id - 9) * 245;
+const flowDuration = 2650;
+const labels = [
+  [63, 56.3, "РОССИЯ"],
+  [66, 46.6, "ҚАЗАҚСТАН"],
+  [48.9, 42.4, "Каспийское море"],
+  [86, 42, "КИТАЙ"],
+  [65, 42, "УЗБЕКИСТАН"],
+  [76.5, 41, "КЫРГЫЗСТАН"],
+  [61.4, 38.3, "ТУРКМЕНИСТАН"],
+  [60.5, 45.4, "Арал"],
+  [74.3, 46.35, "Балхаш"],
+  [55, 52.6, "Урал"],
+  [78, 52.9, "Иртыш"],
+].map(([x, y, t], i) => ({ pos: world([x, y]), t, i }));
+export function visible(id, active, year) {
+  const p = places[id],
+    [start, end = start] = p.date.split("–").map(Number);
+  return active.includes(p.k) && (!year || (start <= year && year <= end));
+}
+const fmt = (n) => n.toLocaleString("ru-RU");
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function border(v, w, h) {
+  const min = Math.max(w, h) / 172;
+  const d = clamp(v.d, min, Math.max(155, min * 6));
+  return { d, x: clamp(v.x, w - d * 172, 0), y: clamp(v.y, h - d * 172, 0) };
+}
+
+export function mountMap(root) {
+  const surface = root.querySelector(".surface"),
+    base = root.querySelector(".base"),
+    paths = root.querySelector(".flows"),
+    pins = root.querySelector(".pins"),
+    texts = root.querySelector(".labels");
+  let w = root.clientWidth,
+    h = root.clientHeight,
+    v,
+    opts,
+    frame = 0,
+    activePins = [],
+    flows = [],
+    selected = -1,
+    previous = null;
+  const heatmap = createHeatmap(root.querySelector(".zones"));
+  let flowFrame = 0,
+    flowStart = 0,
+    flowRunning = false;
+  const pointer = new Map();
+  const coordinates = ([a, b]) => [v.x + a * v.d, v.y + b * v.d];
+  function home(migration) {
+    const side = w > 950 && !opts.fold ? (w <= 1100 ? 315 : 351) : 0;
+    const top = w < 951 ? 102 : 74,
+      bottom = w < 951 ? 144 : 119;
+    const d = Math.min(
+      (w - side) / (migration ? 61 : 47),
+      Math.max(h * 0.51, h - top - bottom) / (migration ? 30 : 25),
+    );
+    const [x, y] = world([migration ? 62 : 67, migration ? 47.2 : 48.3]);
+    return border(
+      { d, x: (side + w) / 2 - x * d, y: (h + top - bottom) / 2 - y * d },
+      w,
+      h,
+    );
+  }
+  function stage(year) {
+    if (!year) return home(opts.active.includes(1));
+    if (year === 1930) {
+      if (w <= 950) return home(true);
+      const left =
+        (opts.fold ? 24 : w < 1101 ? 320 : 370) +
+        (root.querySelector(".story")?.offsetWidth || 320) +
+        26;
+      const d = Math.min((w - left - 25) / 61, (h - 188) / 29);
+      const [a, b] = world([62, 47.2]);
+      return border(
+        { d, x: (w + left - 25) / 2 - a * d, y: h * 0.465 - b * d },
+        w,
+        h,
+      );
+    }
+    const { id, span } = chapters[year - 1925];
+    const [a, b] = points[id],
+      side = w > 950 && !opts.fold ? (w <= 1100 ? 310 : 350) : 0;
+    const small = w <= 950;
+    const d = Math.min(
+      (w - side) / span,
+      Math.max(310, h - 130) / (span * 0.51),
+    );
+    const [dx, dy] = [
+      [0.67, 0.56],
+      [0.38, 0.46],
+      [0.64, 0.5],
+      [0.69, 0.59],
+      [0.6, 0.38],
+      [0.5, 0.5],
+      [0.66, 0.45],
+      [0.37, 0.49],
+      [0.66, 0.53],
+    ][year - 1925];
+    const x = small ? w * (0.5 + (dx - 0.5) * 0.55) : side + (w - side) * dx;
+    const y = small ? h * (0.36 + (dy - 0.5) * 0.4) : h * dy;
+    return border({ x: x - a * d, y: y - b * d, d }, w, h);
+  }
+  let printBoxes = [];
+  function storyBounds(pose) {
+    const panel = root.querySelector(".story");
+    if (!panel || !opts.year) return;
+    if (w <= 950) {
+      const { left, top, right, bottom } = panel.getBoundingClientRect();
+      return [left, top, right, bottom];
+    }
+    const chapter = chapters[opts.year - 1925];
+    const [a, b] = points[chapter.id];
+    const x = pose.x + a * pose.d,
+      y = pose.y + b * pose.d;
+    const minLeft = opts.fold ? 24 : w < 1101 ? 320 : 370;
+    const pw = panel.offsetWidth,
+      ph = panel.offsetHeight;
+    const right = opts.year === 1926 || opts.year === 1932;
+    const pad =
+      opts.year === 1932
+        ? Math.min(215, (w - minLeft) * 0.205)
+        : Math.min(108, (w - minLeft) * 0.12);
+    const left =
+      opts.year === 1930
+        ? minLeft
+        : clamp(right ? x + pad : x - pw - pad, minLeft, w - pw - 74);
+    const top =
+      opts.year === 1930 ? 86 : clamp(y - ph * 0.66, 86, h - ph - 114);
+    return [left, top, left + pw, top + ph];
+  }
+  function layoutPhotos(pose) {
+    const primary =
+      selected >= 0
+        ? selected
+        : opts.year && opts.year !== 1930
+          ? chapters[opts.year - 1925].id
+          : -1;
+    printBoxes = arrangePrints(root, {
+      w,
+      h,
+      story: storyBounds(pose),
+      scale: pose.d,
+      point: selected,
+      year: opts.year,
+      sites: activePins.map(({ id }) => ({
+        x: pose.x + points[id][0] * pose.d,
+        y: pose.y + points[id][1] * pose.d,
+        theme: places[id].k,
+        primary: id === primary,
+      })),
+    });
+  }
+  function setCamera(target, ms = 520, drift = false) {
+    cancelAnimationFrame(frame);
+    const end = border(target, w, h);
+    layoutPhotos(end);
+    if (!v || reduced() || !ms) {
+      v = end;
+      paint();
+      return;
+    }
+    const start = v,
+      t0 = performance.now();
+    const sceneYear = opts.year;
+    const duration =
+      drift && sceneYear
+        ? (sceneYear === 1930 ? 10800 : 8800) / opts.speed
+        : ms;
+    const tick = (now) => {
+      const t = clamp((now - t0) / ms, 0, 1),
+        f = t * t * (3 - 2 * t);
+      v = {
+        x: start.x + (end.x - start.x) * f,
+        y: start.y + (end.y - start.y) * f,
+        d: start.d + (end.d - start.d) * f,
+      };
+      if (t === 1 && duration > ms) {
+        const u = clamp((now - t0 - ms) / (duration - ms), 0, 1),
+          r = 0.5 - 0.5 * Math.cos(Math.PI * u);
+        const direction = sceneYear === 1930 ? 0 : sceneYear % 2 ? 1 : -1;
+        const scale = 1 + (direction === 1 ? 0.065 : -0.035) * r;
+        v = border(
+          {
+            d: end.d * scale,
+            x: w / 2 + (end.x - w / 2) * scale + direction * r * w * 0.018,
+            y: h / 2 + (end.y - h / 2) * scale - r * h * 0.018,
+          },
+          w,
+          h,
+        );
+      }
+      paint();
+      if (now - t0 < duration) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }
+  function moveZoom(f, x = w / 2, y = h / 2, time = 250) {
+    const scale = clamp(v.d * f, Math.max(w, h) / 172, 155) / v.d;
+    setCamera(
+      { x: x + (v.x - x) * scale, y: y + (v.y - y) * scale, d: v.d * scale },
+      time,
+    );
+  }
+  function paint() {
+    base.style.transform =
+      "translate3d(" + v.x + "px," + v.y + "px,0) scale(" + v.d / 30 + ")";
+    heatmap.move(v);
+    const blocked = [...printBoxes];
+    const fits = ([l, t, r, b]) =>
+      l > 3 &&
+      r < w - 3 &&
+      t > 0 &&
+      b < h &&
+      blocked.every(([a, c, d, e]) => r < a || l > d || b < c || t > e);
+    const mobile = w <= 950;
+    const primary =
+      opts.year && opts.year !== 1930 ? chapters[opts.year - 1925].id : -1;
+    const panel = root.querySelector(".story");
+    if (panel && opts.year) {
+      const [left, top, right, bottom] = storyBounds(v);
+      if (w > 950)
+        panel.style.transform = "translate3d(" + left + "px," + top + "px,0)";
+      blocked.push([left - 2, top - 2, right + 2, bottom + 2]);
+    }
+    const taken = [];
+    const byPriority = [...activePins].sort((a, b) => rank(b.id) - rank(a.id));
+    function rank(id) {
+      if (id === selected) return 100;
+      if (id === primary) return 50;
+      if ([30, 31, 2, 28, 29].includes(id)) return 20;
+      return places[id].k === 1 ? 10 : 0;
+    }
+    for (const pin of byPriority) {
+      const [a, b] = coordinates(points[pin.id]);
+      let x = a,
+        y = b;
+      // Displace near-coincident marks only far enough to keep both selectable.
+      for (
+        let n = 0;
+        n < 12 &&
+        taken.some(
+          ([px, py]) => Math.hypot(x - px, y - py) < (mobile ? 14 : 18),
+        );
+        n++
+      ) {
+        x = a + Math.sin(2.4 * n) * Math.sqrt(n + 1) * 10;
+        y = b + Math.cos(2.4 * n) * Math.sqrt(n + 1) * 10;
+      }
+      taken.push([x, y]);
+      blocked.push([x - 9, y - 9, x + 9, y + 9]);
+      pin.x = x;
+      pin.y = y;
+      pin.el.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+      const stem = pin.el.firstElementChild;
+      stem.style.width = Math.hypot(a - x, b - y) + "px";
+      stem.style.transform = "rotate(" + Math.atan2(b - y, a - x) + "rad)";
+    }
+    for (const { el, id, x, y } of byPriority) {
+      const label = el.lastElementChild;
+      const important = id === primary && id !== selected;
+      const width =
+        label.dataset.width *
+          (important ? (mobile ? 1.1 : 1.38) : mobile ? 0.79 : 1) +
+        (id === selected ? 20 : 0);
+      const height = important ? 24 : id === selected ? 28 : mobile ? 14 : 18;
+      const candidates = [
+        [x, y + 20],
+        [x, y - 20],
+        [x + width / 2 + 13, y],
+        [x - width / 2 - 13, y],
+      ];
+      if (byPriority.length <= 9) {
+        candidates.push(
+          [x + width / 2 + 10, y - 15],
+          [x - width / 2 - 10, y - 15],
+          [x, y + 34],
+          [x, y - 34],
+        );
+      }
+      const choice = important
+        ? [x, y + 28]
+        : id === selected
+          ? [x, y - 32]
+          : candidates.find(([u, k]) =>
+              fits([
+                u - width / 2,
+                k - height / 2,
+                u + width / 2,
+                k + height / 2,
+              ]),
+            );
+      label.hidden = !choice && id !== selected;
+      if (choice) {
+        const [u, k] = choice;
+        blocked.push([
+          u - width / 2 - 4,
+          k - height / 2 - 2,
+          u + width / 2 + 4,
+          k + height / 2 + 2,
+        ]);
+        label.style.left = u - x + "px";
+        label.style.top = k - y + "px";
+      }
+    }
+    for (const { pos, i, t, el } of captions) {
+      const [x, y] = coordinates(pos),
+        r = t.length * (mobile ? 4 : 6.1);
+      el.hidden =
+        (flows.length > 0 && (i === 1 || i === 3 || i === 4 || i === 5)) ||
+        !(fits([x - r, y - 10, x + r, y + 10]) && (i < 7 || v.d > 35));
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+    }
+    paintFlows();
+  }
+  function paintFlows() {
+    const [x, y] = coordinates(origin);
+    const elapsed = (performance.now() - flowStart) * opts.speed;
+    for (const { id, g, grad, arrow } of flows) {
+      const [a, b] = coordinates(points[id]);
+      const dx = a - x,
+        dy = b - y;
+      const bend = id === 16 ? -1 : id === 14 ? 0.7 : dx < 0 ? 1 : -1;
+      const cx = (a + x) / 2 + dy * 0.22 * bend,
+        cy = (y + b) / 2 - dx * 0.22 * bend;
+      const angle = Math.atan2(b - cy, a - cx);
+      const endX = a - 12 * Math.cos(angle),
+        endY = b - 12 * Math.sin(angle);
+      const t = flowRunning
+        ? clamp((elapsed - flowDelay(id)) / flowDuration, 0, 1)
+        : 1;
+      g.style.opacity =
+        (t ? Math.min(1, t * 10) : 0) *
+        (selected >= 0 && id !== selected
+          ? 0.33
+          : opts.year === 1931
+            ? 0.68
+            : 1);
+      const f = t * t * (3 - 2 * t);
+      const u = x + (cx - x) * f,
+        l = y + (cy - y) * f;
+      const px = u + (cx + (endX - cx) * f - u) * f,
+        py = l + (cy + (endY - cy) * f - l) * f;
+      const heading = Math.atan2(py - l, px - u);
+      const path = "M" + x + " " + y + " Q" + u + " " + l + " " + px + " " + py;
+      for (const line of g.querySelectorAll("path"))
+        line.setAttribute("d", path);
+      Object.entries({ x1: x, y1: y, x2: a, y2: b }).forEach(([k, val]) =>
+        grad.setAttribute(k, val),
+      );
+      arrow.setAttribute(
+        "transform",
+        "translate(" +
+          px +
+          " " +
+          py +
+          ") rotate(" +
+          (heading * 180) / Math.PI +
+          ")",
+      );
+      if (flowRunning) {
+        const arrival = activePins.find((p) => p.id === id);
+        if (arrival) {
+          arrival.el.style.opacity = clamp((t - 0.7) * 3.34, 0, 1);
+        }
+      }
+    }
+  }
+  const captions = labels.map((s) => {
+    const el = document.createElement("span");
+    el.textContent = s.t;
+    el.className =
+      s.i === 1 ? "country" : [2, 7, 8, 9, 10].includes(s.i) ? "water" : "";
+    texts.append(el);
+    return { ...s, el };
+  });
+  const measure = document.createElement("canvas").getContext("2d");
+  function rebuild() {
+    const next = places
+      .map((p, id) => id)
+      .filter((id) => visible(id, opts.active, opts.year) || id === selected);
+    const prior = new Map(activePins.map((p) => [p.id, p]));
+    activePins = next.map((id) => {
+      if (prior.has(id)) {
+        const pin = prior.get(id);
+        prior.delete(id);
+        return pin;
+      }
+      const p = places[id],
+        el = document.createElement("a");
+      el.href = "#point" + id;
+      el.className = "pin type" + p.k;
+      el.title = p.title + " · " + p.date;
+      el.setAttribute("aria-label", p.label + " · " + layers[p.k]);
+      el.style.setProperty("--c", colors[p.k]);
+      const name =
+        p.label + (p.k === 1 && w >= 700 ? " · " + fmt(p.count) : "");
+      el.innerHTML = "<i></i><b></b><span>" + name + "</span>";
+      measure.font = p.k === 1 ? "600 12px Segoe UI" : "bold 15px Georgia";
+      el.lastElementChild.dataset.width = measure.measureText(name).width + 6;
+      pins.append(el);
+      return { el, id };
+    });
+    for (const pin of prior.values()) pin.el.remove();
+    const groups = layers.map(() => []);
+    for (const { id, el } of activePins) {
+      const important =
+        opts.year && opts.year !== 1930 && id === chapters[opts.year - 1925].id;
+      el.classList.toggle("prominent", !!important);
+      el.classList.toggle("chosen", id === selected);
+      const [x, y] = points[id];
+      const theme = places[id].k;
+      const delay =
+        theme === 1 && opts.year === 1930 && selected < 0
+          ? flowDelay(id) + flowDuration * 0.64
+          : 0;
+      groups[theme].push({ id, x, y, delay });
+    }
+    heatmap.update(groups, opts.speed, reduced());
+    const migrations = next.filter((id) => places[id].k === 1);
+    if (flows.map((f) => f.id).join(",") !== migrations.join(",")) {
+      paths.innerHTML = migrations
+        .map((id) => {
+          const width = 1.5 + Math.sqrt(places[id].count) / 24;
+          return (
+            '<defs><linearGradient id="line' +
+            id +
+            '" gradientUnits="userSpaceOnUse"><stop stop-color="#203968" stop-opacity=".42"/><stop offset=".52" stop-color="#116e98"/><stop offset="1" stop-color="#009d9c"/></linearGradient></defs><g id="flow' +
+            id +
+            '" fill="none" stroke-linecap="round"><path stroke="#fffdf1" stroke-opacity=".65" stroke-width="' +
+            (width + 2) +
+            '"/><path stroke="url(#line' +
+            id +
+            ')" stroke-width="' +
+            width +
+            '"/><path class="current" stroke="white" stroke-width="' +
+            width * 0.44 +
+            '" style="animation-delay:-' +
+            (id % 5) * 0.4 +
+            's"/><polygon points="2,0 -8,-5 -6,0 -8,5" fill="#008b90"/></g>'
+          );
+        })
+        .join("");
+      flows = migrations.map((id) => ({
+        id,
+        g: paths.querySelector("#flow" + id),
+        grad: paths.querySelector("#line" + id),
+        arrow: paths.querySelector("#flow" + id + " polygon"),
+      }));
+    }
+  }
+  function focus(id) {
+    const [a, b] = points[id],
+      mobile = w <= 950;
+    const d = Math.max(v.d, home(false).d * (mobile ? 2.7 : 1.72));
+    const x = mobile ? w * 0.5 : (w - 405 + (opts.fold ? 0 : 310)) / 2;
+    const y = mobile ? h * 0.25 : h * 0.48;
+    setCamera({ x: x - d * a, y: y - d * b, d }, 620);
+  }
+  function update(next) {
+    const old = selected,
+      prev = opts;
+    if (flowRunning && prev.speed !== next.speed) {
+      const now = performance.now();
+      flowStart = now - ((now - flowStart) * prev.speed) / next.speed;
+    }
+    opts = next;
+    selected = next.point;
+    rebuild();
+    if (!v) setCamera(home(opts.active.includes(1)), 0);
+    if (
+      prev?.year !== opts.year ||
+      old !== selected ||
+      !flows.length ||
+      prev?.active.includes(1) !== opts.active.includes(1)
+    ) {
+      cancelAnimationFrame(flowFrame);
+      flowRunning = !!(
+        flows.length &&
+        opts.year === 1930 &&
+        selected < 0 &&
+        !reduced()
+      );
+      flowStart = performance.now();
+      if (flowRunning) {
+        const grow = () => {
+          const elapsed = (performance.now() - flowStart) * opts.speed;
+          heatmap.revealDestinations(elapsed);
+          paintFlows();
+          if (elapsed < 5400) flowFrame = requestAnimationFrame(grow);
+          else {
+            flowRunning = false;
+            paintFlows();
+          }
+        };
+        grow();
+      } else
+        for (const pin of activePins) {
+          pin.el.style.opacity = "";
+        }
+    }
+    if (selected >= 0 && (old !== selected || prev?.fold !== opts.fold)) {
+      if (old < 0) previous = v;
+      focus(selected);
+    } else if (prev?.year !== opts.year) {
+      previous = null;
+      setCamera(
+        stage(opts.year),
+        opts.year ? 1450 / opts.speed : 650,
+        opts.playing,
+      );
+    } else if (old >= 0 && selected < 0 && previous) {
+      setCamera(previous);
+      previous = null;
+    } else if (prev?.playing && !opts.playing) {
+      cancelAnimationFrame(frame);
+      layoutPhotos(v);
+      paint();
+    } else if (
+      !prev ||
+      prev.fold !== opts.fold ||
+      prev.active.includes(1) !== opts.active.includes(1) ||
+      prev.playing !== opts.playing ||
+      prev.speed !== opts.speed
+    )
+      setCamera(stage(opts.year), 560, opts.playing);
+    else {
+      layoutPhotos(v);
+      paint();
+    }
+  }
+  const resize = new ResizeObserver(() => {
+    if (!opts || (w === root.clientWidth && h === root.clientHeight)) return;
+    w = root.clientWidth;
+    h = root.clientHeight;
+    setCamera(stage(opts.year), 0);
+    if (selected >= 0) {
+      previous = v;
+      focus(selected);
+    }
+  });
+  resize.observe(root);
+  surface.onwheel = (e) => {
+    e.preventDefault();
+    moveZoom(
+      Math.exp(-clamp(e.deltaY, -150, 150) * 0.002),
+      e.clientX,
+      e.clientY,
+      0,
+    );
+  };
+  surface.ondblclick = (e) => moveZoom(1.7, e.clientX, e.clientY);
+  let down,
+    dragged = false;
+  surface.onclick = (e) => {
+    if (!dragged && selected >= 0) root.querySelector("#sheet .close")?.click();
+  };
+  surface.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    down = [e.clientX, e.clientY];
+    dragged = false;
+    cancelAnimationFrame(frame);
+    surface.setPointerCapture(e.pointerId);
+    pointer.set(e.pointerId, [e.clientX, e.clientY]);
+  };
+  function gesture() {
+    const [a, b] = [...pointer.values()];
+    return b
+      ? [
+          (a[0] + b[0]) / 2,
+          (a[1] + b[1]) / 2,
+          Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])),
+        ]
+      : [...a, 1];
+  }
+  surface.onpointermove = (e) => {
+    if (!pointer.has(e.pointerId)) return;
+    if (
+      pointer.size > 1 ||
+      Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5
+    )
+      dragged = true;
+    const [x, y, len] = gesture();
+    pointer.set(e.pointerId, [e.clientX, e.clientY]);
+    const [a, b, dist] = gesture();
+    const f = clamp((v.d * dist) / len, Math.max(w, h) / 172, 155) / v.d;
+    setCamera({ d: v.d * f, x: a + (v.x - x) * f, y: b + (v.y - y) * f }, 0);
+  };
+  surface.onpointerup =
+    surface.onpointercancel =
+    surface.onlostpointercapture =
+      (e) => pointer.delete(e.pointerId);
+  return {
+    update,
+    zoom: (dir) =>
+      dir ? moveZoom(1.55 ** dir) : setCamera(home(opts.active.includes(1))),
+    destroy() {
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(flowFrame);
+      heatmap.destroy();
+      pins.replaceChildren();
+      texts.replaceChildren();
+      paths.replaceChildren();
+    },
+  };
+}
